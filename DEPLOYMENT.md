@@ -23,3 +23,14 @@ Uploaded photographs are currently written to `wwwroot/uploads/items` inside the
 The GitHub Actions pipeline verifies package restoration, compilation, and basic matching rules. It does **not** validate SQL Server connectivity, migrations on a live database, login/logout, multi-user claim approval, image persistence, or security against a public production deployment.
 
 Required before public launch: enforce a real institutional registration policy, enable email verification and password recovery, add monitoring/backups, adopt protected uploads/storage, and perform a full end-to-end QA pass. Any link for a container-hosted app can be provided **only after a hosting service has actually deployed it successfully**.
+
+## Render demonstration deployment with PostgreSQL
+
+CampusFind now supports either SQL Server (default for Visual Studio) or PostgreSQL (for Render). The existing SQL Server migrations remain untouched.
+
+1. In the Render dashboard open the PostgreSQL database **campusfind-db** and copy its **Internal Database URL**.
+2. Open the **campusfind** web service → **Environment**. Add `DatabaseProvider` with value `Postgres` and `DATABASE_URL` with the private Internal Database URL. Never paste credentials into GitHub or chat.
+3. Save the environment variables; Render will redeploy the latest commit. The app creates a new PostgreSQL demonstration schema on startup via `EnsureCreatedAsync`. **This is not a migration strategy for a long-lived database**; schema changes on an existing PostgreSQL database require dedicated Npgsql migrations.
+4. Verify student registration, login, reporting, admin review, and claims after startup.
+
+The Render free PostgreSQL tier has an expiration date and should be used only for demonstration. Uploaded images saved to the container filesystem are **ephemeral** and can be lost on redeployment. For sustainable production use, move photos to persistent object storage, implement PostgreSQL migrations, and upgrade to a durable database.
