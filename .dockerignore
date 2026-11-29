@@ -1,0 +1,11 @@
+**/.git
+**/.vs
+**/bin
+**/obj
+**/node_modules
+**/wwwroot/uploads/items/*
+**/*.user
+**/*.suo
+**/.env
+**/appsettings.*.local.json
+CampusFind.Tests
