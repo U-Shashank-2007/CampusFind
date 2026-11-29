@@ -20,8 +20,46 @@ var connectionString = builder.Configuration
     ?? throw new InvalidOperationException(
         "DefaultConnection was not found.");
 
+var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "SqlServer";
+
+// Render provides a PostgreSQL URI in the database dashboard.
+// Accept that URI via the DATABASE_URL environment variable without
+// exposing credentials in appsettings.json or repository history.
+if (databaseProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+{
+    var postgresUrl = builder.Configuration["DATABASE_URL"];
+    if (!string.IsNullOrWhiteSpace(postgresUrl))
+    {
+        var uri = new Uri(postgresUrl);
+        if (uri.Scheme != "postgresql" && uri.Scheme != "postgres")
+            throw new InvalidOperationException("DATABASE_URL must be a PostgreSQL URL.");
+        var login = uri.UserInfo.Split(':', 2);
+        if (login.Length != 2 || string.IsNullOrWhiteSpace(uri.Host))
+            throw new InvalidOperationException("Invalid PostgreSQL DATABASE_URL.");
+
+        var pg = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.Port > 0 ? uri.Port : 5432,
+            Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+            Username = Uri.UnescapeDataString(login[0]),
+            Password = Uri.UnescapeDataString(login[1]),
+            SslMode = Npgsql.SslMode.Prefer,
+            Timeout = 15
+        };
+        connectionString = pg.ConnectionString;
+    }
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+{
+    if (databaseProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+        options.UseNpgsql(connectionString);
+    else if (databaseProvider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+        options.UseSqlServer(connectionString);
+    else
+        throw new InvalidOperationException("Unsupported DatabaseProvider.");
+});
 
 // ==========================================
 // 3. ASP.NET CORE IDENTITY
@@ -163,21 +201,24 @@ using (var scope = app.Services.CreateScope())
             "Database connection successful.");
 
         logger.LogInformation(
-            "SQL Server: {Server}", connection.DataSource);
+            "Database server: {Server}", connection.DataSource);
 
         logger.LogInformation(
             "Database: {Database}", connection.Database);
 
-        // Check pending migrations
-
-        var pendingMigrations =
-            await context.Database.GetPendingMigrationsAsync();
-
-        if (pendingMigrations.Any())
+        // The existing migrations target SQL Server. On a fresh Render PostgreSQL
+        // demonstration database, initialize the provider-specific schema directly.
+        // For long-term production deployments, use dedicated PostgreSQL migrations.
+        if (context.Database.IsNpgsql())
         {
-            throw new InvalidOperationException(
-                "Pending database migrations detected. " +
-                "Run Update-Database before starting CampusFind.");
+            await context.Database.EnsureCreatedAsync();
+        }
+        else
+        {
+            var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
+            if (pendingMigrations.Any())
+                throw new InvalidOperationException(
+                    "Pending SQL Server migrations. Run Update-Database first.");
         }
 
         // Initialize application roles
