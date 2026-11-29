@@ -34,3 +34,15 @@ CampusFind now supports either SQL Server (default for Visual Studio) or Postgre
 4. Verify student registration, login, reporting, admin review, and claims after startup.
 
 The Render free PostgreSQL tier has an expiration date and should be used only for demonstration. Uploaded images saved to the container filesystem are **ephemeral** and can be lost on redeployment. For sustainable production use, move photos to persistent object storage, implement PostgreSQL migrations, and upgrade to a durable database.
+
+
+## Initial administrator account
+
+New users always register with the Student role. To provision the **first** administrator in an otherwise admin-free database:
+
+1. Create and sign in to the specific existing account that should receive administrator privileges.
+2. In your trusted host's **private environment variables**, set `AdminBootstrap__Email` to that account's exact email address and `AdminBootstrap__RegistrationNumber` to that account's exact university registration number. The application requires both to match the same stored account.
+3. Redeploy/restart once. In startup logs confirm `Initial administrator role successfully provisioned`. If the identifiers do not match, the role is **not** granted.
+4. **Remove both bootstrap environment variables after success**, and redeploy/restart. Sign out and sign back in to refresh the authorization cookie.
+
+This mechanism operates only while **no** user has the Admin role. It cannot be triggered through public account registration or profile editing. No administrator password or automatic privileged registration is in source control. It is intended for initial setup, **not** a general administrator-management interface. For production, additionally enforce verified institutional emails and a documented admin approval process.

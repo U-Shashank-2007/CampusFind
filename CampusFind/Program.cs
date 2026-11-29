@@ -261,6 +261,62 @@ using (var scope = app.Services.CreateScope())
             "Available roles: {Roles}",
             string.Join(", ", availableRoles));
 
+        // One-time initial administrator provisioning.
+        // Only the Render operator can set these private environment variables.
+        // Requiring BOTH the existing account email and its registration number
+        // prevents a display-name change or public registration from granting roles.
+        // Never place an administrator password or bootstrap account in source code.
+        var bootstrapEmail = builder.Configuration["AdminBootstrap:Email"]?.Trim();
+        var bootstrapRegNumber =
+            builder.Configuration["AdminBootstrap:RegistrationNumber"]?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(bootstrapEmail) &&
+            !string.IsNullOrWhiteSpace(bootstrapRegNumber))
+        {
+            var adminRole = await roleManager.FindByNameAsync("Admin")
+                ?? throw new InvalidOperationException("Admin role has not been created.");
+
+            // Provision the first administrator only. Subsequent role changes
+            // must be performed by an authorized administrator.
+            var hasAdmin = await context.UserRoles
+                .AnyAsync(ur => ur.RoleId == adminRole.Id);
+
+            if (!hasAdmin)
+            {
+                var userManager = services
+                    .GetRequiredService<UserManager<ApplicationUser>>();
+
+                var designatedUser =
+                    await userManager.FindByEmailAsync(bootstrapEmail);
+
+                if (designatedUser == null ||
+                    !string.Equals(
+                        designatedUser.RegistrationNumber,
+                        bootstrapRegNumber,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    logger.LogWarning(
+                        "Admin bootstrap skipped: designated existing account not found or identifiers do not match.");
+                }
+                else if (!await userManager.IsInRoleAsync(designatedUser, "Admin"))
+                {
+                    var grant = await userManager.AddToRoleAsync(
+                        designatedUser, "Admin");
+
+                    if (!grant.Succeeded)
+                    {
+                        var errors = string.Join("; ",
+                            grant.Errors.Select(e => e.Description));
+                        throw new InvalidOperationException(
+                            "Unable to provision initial administrator: " + errors);
+                    }
+
+                    logger.LogWarning(
+                        "Initial administrator role successfully provisioned. Remove AdminBootstrap environment variables after confirming access.");
+                }
+            }
+        }
+
         logger.LogInformation(
             "CampusFind initialization completed successfully.");
     }
