@@ -1,0 +1,67 @@
+@model CampusFind.ViewModels.ItemMatchViewModel
+@{
+    ViewData["Title"] = "Potential Item Matches";
+}
+<div class="container py-5" style="max-width:1100px">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge bg-primary mb-2">CampusFind Matching</span>
+            <h1 class="fw-bold">🔎 Potential Matches</h1>
+            <p class="text-muted mb-0">Compare your <strong>@Model.SourceItem.ItemType.ToLowerInvariant()</strong> report for <strong>@Model.SourceItem.ItemName</strong> with verified reports.</p>
+        </div>
+        <a asp-controller="Items" asp-action="MyReports" class="btn btn-outline-secondary">Back to My Reports</a>
+    </div>
+    <div class="alert alert-info rounded-4">
+        Scores are rule-based estimates, not identity verification or proof of ownership. Matching uses category, item name, description, location, and incident dates.
+    </div>
+    @if (!Model.Matches.Any())
+    {
+        <div class="text-center border rounded-4 p-5 bg-light">
+            <div class="display-4">📦</div>
+            <h3>No likely matches yet</h3>
+            <p class="text-muted">Try again as more verified reports are added.</p>
+            <a asp-controller="Items" asp-action="Index" class="btn btn-primary">Browse All Reports</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var match in Model.Matches)
+            {
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                        <div class="row g-0 h-100">
+                            <div class="col-sm-4 bg-light d-flex align-items-center justify-content-center">
+                                @if (!string.IsNullOrWhiteSpace(match.Item.ImagePath))
+                                {
+                                    <img src="@match.Item.ImagePath" class="w-100 h-100" alt="@match.Item.ItemName" style="min-height:190px;max-height:260px;object-fit:cover" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="display-3">📦</span>
+                                }
+                            </div>
+                            <div class="col-sm-8">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <span class="badge bg-success">@match.Item.ItemType</span>
+                                        <span class="fw-bold text-primary">@match.Score% match</span>
+                                    </div>
+                                    <div class="progress mt-3 mb-3" style="height:7px">
+                                        <div class="progress-bar bg-primary" style="width:@(match.Score)%"></div>
+                                    </div>
+                                    <h4 class="fw-bold">@match.Item.ItemName</h4>
+                                    <p class="text-muted small mb-2">@match.Item.Description</p>
+                                    <p class="small mb-2">📍 @match.Item.Location</p>
+                                    <p class="small text-muted">📅 @match.Item.IncidentDate.ToString("dd MMM yyyy")</p>
+                                    <p class="small text-primary">@match.Explanation</p>
+                                    <a asp-controller="Items" asp-action="Details" asp-route-id="@match.Item.Id" class="btn btn-outline-primary w-100">View Report</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

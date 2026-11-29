@@ -44,25 +44,22 @@
 
                                     <input type="hidden" name="id" value="@item.Id" />
 
-                                    <select name="status" class="form-select form-select-sm">
-
-                                        @foreach (var status in new[]
-                                        {
-                                            "Pending", "Verified", "Resolved", "Rejected"
-                                        })
-                                        {
-                                            <option value="@status"
-                                                    selected="@(item.Status == status)">
-                                                @status
-                                            </option>
-                                        }
-
-                                    </select>
-
-                                    <button class="btn btn-sm btn-primary">
-                                        Save
-                                    </button>
-
+                                    @if (item.Status == "Claimed")
+                                    {
+                                        <input type="hidden" name="status" value="Resolved" />
+                                        <span class="badge bg-primary align-self-center">Claimed</span>
+                                        <button type="submit" class="btn btn-sm btn-success">Mark Recovered</button>
+                                    }
+                                    else
+                                    {
+                                        <select name="status" class="form-select form-select-sm">
+                                            @foreach (var status in new[] { "Pending", "Verified", "Resolved", "Rejected" })
+                                            {
+                                                <option value="@status" selected="@(item.Status == status)">@status</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    }
                                 </form>
                             </td>
 

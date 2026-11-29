@@ -562,104 +562,16 @@
                                         <hr class="dropdown-divider" />
                                     </li>
 
-                                    <!-- MY PROFILE -->
-
-                                    <li>
-
-                                        <span class="dropdown-item disabled
-                                                     d-flex justify-content-between
-                                                     align-items-center"
-                                              aria-disabled="true">
-
-                                            <span>👤 My Profile</span>
-
-                                            <span class="campus-coming-soon">
-
-                                                Soon
-
-                                            </span>
-
-                                        </span>
-
-                                    </li>
-
-                                    <!-- MY REPORTS -->
-
-                                    <li>
-
-                                        <span class="dropdown-item disabled
-                                                     d-flex justify-content-between
-                                                     align-items-center"
-                                              aria-disabled="true">
-
-                                            <span>📋 My Reports</span>
-
-                                            <span class="campus-coming-soon">
-
-                                                Soon
-
-                                            </span>
-
-                                        </span>
-
-                                    </li>
-
-                                    <!-- MY CLAIMS -->
-
-                                    <li>
-
-                                        <span class="dropdown-item disabled
-                                                     d-flex justify-content-between
-                                                     align-items-center"
-                                              aria-disabled="true">
-
-                                            <span>📦 My Claims</span>
-
-                                            <span class="campus-coming-soon">
-
-                                                Soon
-
-                                            </span>
-
-                                        </span>
-
-                                    </li>
-
-                                    <!-- ADMIN DASHBOARD -->
-
+                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">👤 My Profile</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Items" asp-action="MyReports">📋 My Reports</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Claims" asp-action="Index">📦 My Claims</a></li>
                                     @if (isAdmin)
                                     {
-                                        <li>
-
-                                            <hr class="dropdown-divider" />
-
-                                        </li>
-
-                                        <li>
-
-                                            <span class="dropdown-item disabled
-                                                         d-flex justify-content-between
-                                                         align-items-center"
-                                                  aria-disabled="true">
-
-                                                <span>🛡️ Admin Dashboard</span>
-
-                                                <span class="campus-coming-soon">
-
-                                                    Soon
-
-                                                </span>
-
-                                            </span>
-
-                                        </li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index">🛡️ Admin Dashboard</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Claims" asp-action="Manage">🛡️ Manage Claims</a></li>
                                     }
-
-                                    <li>
-
-                                        <hr class="dropdown-divider" />
-
-                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
 
                                     <!-- SECURE LOGOUT -->
 

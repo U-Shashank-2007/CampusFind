@@ -70,6 +70,16 @@ namespace CampusFind.Controllers
 
             if (item == null) return NotFound();
 
+            bool hasApprovedClaim = await _context.ItemClaims.AnyAsync(c =>
+                c.ItemId == id && c.Status == "Approved");
+            if (hasApprovedClaim && status != "Resolved")
+                return BadRequest("An approved claim cannot be reopened or rejected.");
+            if (item.Status == "Claimed" && status != "Resolved")
+                return BadRequest("A claimed item can only be marked as recovered.");
+            if (status != "Verified" && await _context.ItemClaims.AnyAsync(c =>
+                c.ItemId == id && c.Status == "Pending"))
+                return BadRequest("Review pending claims before changing this status.");
+
             item.Status = status;
             await _context.SaveChangesAsync();
 

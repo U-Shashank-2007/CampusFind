@@ -280,6 +280,13 @@ namespace CampusFind.Controllers
                 return View(item);
             }
 
+            if (await _context.ItemClaims.AnyAsync(c => c.ItemId == id) &&
+                existingItem.ItemType != item.ItemType)
+            {
+                ModelState.AddModelError("ItemType", "Report type cannot change after claims were submitted.");
+                return View(item);
+            }
+
             string? oldImage = existingItem.ImagePath;
             string? newImage = null;
 
@@ -381,6 +388,12 @@ namespace CampusFind.Controllers
             if (!CanManage(item))
             {
                 return Forbid();
+            }
+
+            if (await _context.ItemClaims.AnyAsync(c => c.ItemId == id))
+            {
+                ModelState.AddModelError("", "Reports with claim history cannot be deleted.");
+                return View("Delete", item);
             }
 
             string? imagePath = item.ImagePath;

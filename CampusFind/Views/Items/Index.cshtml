@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Browse Items";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 }
 
 <style>
@@ -734,7 +735,9 @@
 
                                     <div class="card-actions">
 
-                                        <a asp-action="Edit"
+                                        @if (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId))
+                                        {
+                                            <a asp-action="Edit"
                                            asp-route-id="@item.Id"
                                            class="edit-action">
 
@@ -749,6 +752,7 @@
                                             Delete
 
                                         </a>
+                                        }
 
                                     </div>
 
@@ -883,6 +887,8 @@
 
                                             </a>
 
+                                            @if (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId))
+                                        {
                                             <a asp-action="Edit"
                                                asp-route-id="@item.Id"
                                                class="btn btn-sm btn-outline-warning">
@@ -898,6 +904,7 @@
                                                 Delete
 
                                             </a>
+                                        }
 
                                         </div>
 
