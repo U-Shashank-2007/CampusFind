@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8faff" />
+  <meta name="description" content="CampusFind — a smart campus lost-and-found project for Lovely Professional University, built with ASP.NET Core MVC." />
+  <title>CampusFind | Campus Lost &amp; Found</title>
+  <style>
+    :root { color-scheme: light; --ink:#19253b; --muted:#61708a; --primary:#5848db; --primary2:#7a6bf0; --line:#e7e9f3; --canvas:#f8faff; }
+    *, *::before,*::after { box-sizing:border-box }
+    html { scroll-behavior:smooth }
+    body { margin:0; font: 16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; color:var(--ink); background:var(--canvas) }
+    a { color:inherit }
+    a:focus-visible,button:focus-visible {outline:3px solid #a69aff;outline-offset:3px}
+    .container { width:min(1140px,calc(100% - 40px));margin:0 auto }
+    .site-nav { display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0 }
+    .brand { font-size:1.45rem;letter-spacing:-.06em;font-weight:850;text-decoration:none;white-space:nowrap }
+    .brand span { color:var(--primary) }
+    .site-nav-links { display:flex;align-items:center;gap:24px;flex-wrap:wrap }
+    .site-nav-links a { text-decoration:none;font-size:.9rem;font-weight:650;color:#475569 }
+    .site-nav-links a:hover { color:var(--primary) }
+    .nav-github { padding:9px 17px;border-radius:12px;border:1px solid var(--line);background:#fff }
+    .hero { overflow:hidden;padding:80px 0 90px;background: radial-gradient(circle at 78% 46%,#e9e4ff 0,transparent 37%),linear-gradient(160deg,#fff 0%,#f5f6ff 100%) }
+    .hero-grid {display:grid;grid-template-columns: 1.1fr .9fr;align-items:center;gap:64px}
+    .eyebrow {display:inline-flex;align-items:center;gap:10px; font-size:.78rem;letter-spacing:.08em;font-weight:800;color:#5144b9;background:#eceafd;padding:8px 16px;border-radius:99px}
+    .dot {height:8px;width:8px;background:#14b87c;border-radius:50%;box-shadow:0 0 0 4px #d1f5e7}
+    h1 {font-size:clamp(2.65rem,5.3vw,4.9rem);line-height:1.08;letter-spacing:-.062em;margin:25px 0 20px}
+    h1 span {display:block;color:var(--primary)}
+    .lead {font-size:1.08rem;color:var(--muted);max-width:570px}
+    .btns {display:flex;gap:13px;flex-wrap:wrap;margin:30px 0 21px}
+    .btn {display:inline-flex;align-items:center;gap:10px;padding:13px 21px;border-radius:12px;font-weight:750;text-decoration:none;transition:transform .2s,box-shadow .2s}
+    .btn:hover {transform:translateY(-2px)}
+    .btn-primary {background:linear-gradient(135deg,#7161f0,#4939bd);color:#fff;box-shadow:0 10px 24px #5546d72a}
+    .btn-plain {background:#fff;border:1px solid #d8d9e8;color:#293450}
+    .hero-note {font-size:.85rem;color:#66758d}
+    .hero-note strong {color:#0a9f78;font-weight:800}
+    .illustration {position:relative;min-height:410px;display:grid;place-items:center}
+    .halo {position:absolute;width:360px;height:360px;max-width:95%;border-radius:50%;background:linear-gradient(135deg,#eeeaff,#d9d3fc)}
+    .showcase {position:relative; width:min(325px,90%);text-align:center;border-radius:28px;background:#fff;box-shadow:0 30px 60px #4642a52b;border:1px solid #e6e2ff;padding:46px 25px}
+    .showcase .big-icon {font-size:4.2rem}
+    .showcase h2 {font-size:1.34rem;letter-spacing:-.035em;margin:8px 0}
+    .showcase p {font-size:.92rem;color:var(--muted);margin:0 0 17px}
+    .emoji-row {display:flex;justify-content:center;gap:13px;font-size:1.55rem;border-top:1px solid #edf0f8;padding-top:18px}
+    .floating {position:absolute;display:flex;align-items:center;gap:12px;background:#fff;box-shadow:0 12px 34px #39368c21;border:1px solid #eaeafb;padding:13px 17px;border-radius:17px;font-size:.84rem}
+    .floating span {font-size:1.8rem}
+    .floating strong {display:block;font-size:.86rem}
+    .floating small {display:block;color:#71809a}
+    .floating.top {top:22px;right:0;transform:rotate(3deg)}
+    .floating.bottom {bottom:20px;left:0;transform:rotate(-3deg)}
+    .section {padding:75px 0}
+    .section-heading {text-align:center;max-width:700px;margin:0 auto 36px}
+    .kicker {font-size:.75rem;letter-spacing:.14em;font-weight:800;color:#6455ce}
+    h2.section-title {font-size:clamp(1.85rem,3.1vw,2.7rem);letter-spacing:-.055em;line-height:1.2;margin:10px 0}
+    .section-heading p {margin:0;color:var(--muted)}
+    .grid {display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+    .feature {background:#fff;padding:29px;border-radius:20px;border:1px solid var(--line);box-shadow:0 8px 30px #17264908}
+    .feature .icon {height:54px;width:54px;display:grid;place-items:center;font-size:1.55rem;border-radius:16px;background:#f0edff}
+    .feature:nth-child(2) .icon {background:#fff1e5}
+    .feature:nth-child(3) .icon {background:#e6f8f2}
+    .feature:nth-child(4) .icon {background:#f0efff}
+    .feature:nth-child(5) .icon {background:#e7f6ff}
+    .feature:nth-child(6) .icon {background:#fcecf2}
+    .feature h3 {font-size:1.08rem;letter-spacing:-.025em;margin:19px 0 9px}
+    .feature p {font-size:.94rem;color:var(--muted);margin:0}
+    .process {background:#fff}
+    .steps {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+    .step {text-align:center;padding:20px}
+    .num {font-size:1.6rem;letter-spacing:-.05em;color:var(--primary);font-weight:850}
+    .step h3 {margin:8px 0 7px}
+    .step p {color:var(--muted);margin:0}
+    .tech {display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;background:linear-gradient(130deg,#5142bd,#7769ee);border-radius:24px;padding:33px;color:#fff}
+    .tech h2 {letter-spacing:-.04em;margin:0 0 5px}
+    .tech p {margin:0;opacity:.92}
+    .tech-tags {display:flex;gap:8px;flex-wrap:wrap}
+    .tech-tags span {background:#ffffff20;border:1px solid #ffffff38;border-radius:100px;padding:7px 12px;font-size:.8rem;font-weight:700}
+    .notice {margin-top:27px;background:#fff;border-left:4px solid #6d5ee4;border-radius:10px;padding:20px 22px;color:#53617c;font-size:.9rem}
+    .notice strong {color:#2d3355}
+    footer {border-top:1px solid var(--line);padding:25px 0;color:#738097;font-size:.83rem}
+    .footer-inner {display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+    @media (max-width:830px) {.hero-grid {grid-template-columns:1fr;gap:20px}.hero {padding:45px 0 65px}.illustration {min-height:390px}.grid {grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:580px) {.container {width:min(100% - 28px,1140px)}.site-nav-links {gap:10px}.site-nav-links a:not(.nav-github) {display:none}.floating {font-size:.72rem;padding:9px}.floating strong {font-size:.75rem}.floating span {font-size:1.2rem}.illustration {min-height:365px}.grid,.steps {grid-template-columns:1fr}.section {padding:55px 0} .tech {padding:24px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto} .btn{transition:none}}
+  </style>
+</head>
+<body>
+  <header class="container site-nav">
+    <a class="brand" href="#top"><span>Campus</span>Find</a>
+    <nav class="site-nav-links" aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#technology">Technology</a>
+      <a class="nav-github" href="https://github.com/U-Shashank-2007/CampusFind" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot" aria-hidden="true"></span> SMART CAMPUS INITIATIVE · LPU</span>
+          <h1 id="hero-title">Lost something?<span>Let's find it.</span></h1>
+          <p class="lead">A smarter way to reconnect students with their lost belongings. CampusFind helps the Lovely Professional University community report, discover, and recover items in one centralized platform.</p>
+          <div class="btns">
+            <a class="btn btn-primary" href="#features">Explore CampusFind <span aria-hidden="true">→</span></a>
+            <a class="btn btn-plain" href="https://github.com/U-Shashank-2007/CampusFind" target="_blank" rel="noopener noreferrer">View project source ↗</a>
+          </div>
+          <p class="hero-note"><strong>✓</strong> Designed for campus &nbsp; <strong>✓</strong> Lost-and-found recovery workflows</p>
+        </div>
+        <div class="illustration" aria-label="Illustration of the CampusFind lost-and-found concept">
+          <div class="halo" aria-hidden="true"></div>
+          <div class="showcase">
+            <div class="big-icon" aria-hidden="true">🔎</div>
+            <h2>Find what matters.</h2>
+            <p>Every lost item deserves a second chance.</p>
+            <div class="emoji-row" aria-hidden="true"><span>🎒</span><span>📱</span><span>🔑</span><span>📚</span></div>
+          </div>
+          <div class="floating top"><span>🎧</span><div><strong>Wireless Earbuds</strong><small>Example found-item report</small></div></div>
+          <div class="floating bottom"><span>🎒</span><div><strong>Student Backpack</strong><small>Example recovery request</small></div></div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-heading"><span class="kicker">EXPLORE THE PROJECT</span><h2 class="section-title">Everything you need, in one place.</h2><p>CampusFind brings reporting, discovery, moderation, and ownership verification together in a single ASP.NET Core application.</p></div>
+        <div class="grid">
+          <article class="feature"><div class="icon" aria-hidden="true">📣</div><h3>Lost &amp; Found Reports</h3><p>Create lost or found reports with item details, campus location, incident date, and optional photos.</p></article>
+          <article class="feature"><div class="icon" aria-hidden="true">🔍</div><h3>Search &amp; Filter</h3><p>Browse submitted reports by name, description, category, type, location, and status.</p></article>
+          <article class="feature"><div class="icon" aria-hidden="true">🤝</div><h3>Ownership Claims</h3><p>Submit evidence for verified found items and follow a review process controlled by administrators.</p></article>
+          <article class="feature"><div class="icon" aria-hidden="true">🧩</div><h3>Potential Matches</h3><p>Rule-based suggestions use item names, descriptions, category, location, and dates—not automatic ownership decisions.</p></article>
+          <article class="feature"><div class="icon" aria-hidden="true">👤</div><h3>Student Accounts</h3><p>Identity-backed registration and authentication, student profiles, and ownership-aware report management.</p></article>
+          <article class="feature"><div class="icon" aria-hidden="true">🛡️</div><h3>Admin Moderation</h3><p>Review reports, verify found items, manage student claims, and track recovery workflows.</p></article>
+        </div>
+      </div>
+    </section>
+    <section class="section process" id="how-it-works">
+      <div class="container">
+        <div class="section-heading"><span class="kicker">THREE SIMPLE STEPS</span><h2 class="section-title">From lost to found.</h2><p>The intended process for reconnecting students with their belongings.</p></div>
+        <div class="steps">
+          <div class="step"><span class="num">01</span><h3>Submit a report</h3><p>Describe the item, the place it was lost or found, and when it happened.</p></div>
+          <div class="step"><span class="num">02</span><h3>Discover matches</h3><p>Browse verified reports and compare potential matches using item details.</p></div>
+          <div class="step"><span class="num">03</span><h3>Verify &amp; recover</h3><p>Submit ownership evidence; an administrator reviews the claim before recovery.</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="technology">
+      <div class="container">
+        <div class="tech"><div><h2>Built for a smarter campus.</h2><p>CampusFind is a student software engineering project.</p></div><div class="tech-tags"><span>ASP.NET Core MVC</span><span>.NET 10</span><span>Entity Framework Core</span><span>SQL Server</span><span>ASP.NET Identity</span><span>Bootstrap</span></div></div>
+        <div class="notice" role="note"><strong>Project showcase:</strong> This GitHub Pages website is an informational preview, not the live student portal. Registration, login, item reporting, claim submission, and the database-backed application require separate ASP.NET Core hosting. Example item cards are illustrative and do not represent live reports.</div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="container footer-inner"><span>© 2026 CampusFind · Lovely Professional University</span><span>Campus lost-and-found portal · Project showcase</span></div></footer>
+</body>
+</html>
