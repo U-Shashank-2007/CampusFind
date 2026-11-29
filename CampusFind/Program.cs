@@ -22,6 +22,35 @@ var connectionString = builder.Configuration
 
 var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "SqlServer";
 
+// Render provides a PostgreSQL URI in the database dashboard.
+// Accept that URI via the DATABASE_URL environment variable without
+// exposing credentials in appsettings.json or repository history.
+if (databaseProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+{
+    var postgresUrl = builder.Configuration["DATABASE_URL"];
+    if (!string.IsNullOrWhiteSpace(postgresUrl))
+    {
+        var uri = new Uri(postgresUrl);
+        if (uri.Scheme != "postgresql" && uri.Scheme != "postgres")
+            throw new InvalidOperationException("DATABASE_URL must be a PostgreSQL URL.");
+        var login = uri.UserInfo.Split(':', 2);
+        if (login.Length != 2 || string.IsNullOrWhiteSpace(uri.Host))
+            throw new InvalidOperationException("Invalid PostgreSQL DATABASE_URL.");
+
+        var pg = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.Port > 0 ? uri.Port : 5432,
+            Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+            Username = Uri.UnescapeDataString(login[0]),
+            Password = Uri.UnescapeDataString(login[1]),
+            SslMode = Npgsql.SslMode.Prefer,
+            Timeout = 15
+        };
+        connectionString = pg.ConnectionString;
+    }
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     if (databaseProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
