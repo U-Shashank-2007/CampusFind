@@ -47,7 +47,9 @@ namespace CampusFind.Data
             builder.Entity<ItemClaim>()
                 .HasIndex(c => c.ItemId)
                 .IsUnique()
-                .HasFilter("[Status] = 'Approved'");
+                .HasFilter(Database.IsNpgsql()
+                    ? "\"Status\" = 'Approved'"
+                    : "[Status] = 'Approved'");
         }
     }
 }
