@@ -1,0 +1,676 @@
+﻿@model CampusFind.Models.Item
+
+@{
+    ViewData["Title"] = "Report an Item";
+}
+
+<style>
+    .report-container {
+        max-width: 750px;
+        margin: 40px auto;
+    }
+
+    .report-card {
+        background: #ffffff;
+        border-radius: 24px;
+        padding: clamp(20px, 5vw, 40px);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+        border: 1px solid #e2e8f0;
+        color: #1e293b;
+    }
+
+    .report-heading {
+        text-align: center;
+        margin-bottom: 35px;
+    }
+
+        .report-heading h2 {
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+    .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 20px;
+        color: #1e293b;
+    }
+
+    .report-card .form-label {
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 8px;
+    }
+
+    .report-card .form-control,
+    .report-card .form-select {
+        padding: 12px 15px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #1e293b;
+        transition: all 0.2s ease;
+    }
+
+        .report-card .form-control:focus,
+        .report-card .form-select:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
+            background: white;
+        }
+
+    .item-type-option {
+        display: block;
+        text-align: center;
+        padding: 20px;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        height: 100%;
+    }
+
+        .item-type-option:hover {
+            transform: translateY(-2px);
+        }
+
+    #lostType:checked + label {
+        background: #fef2f2;
+        border-color: #ef4444;
+        color: #dc2626;
+    }
+
+    #foundType:checked + label {
+        background: #f0fdf4;
+        border-color: #22c55e;
+        color: #15803d;
+    }
+
+    .upload-area {
+        border: 2px dashed #94a3b8;
+        border-radius: 18px;
+        background: #f8fafc;
+        padding: 35px 15px;
+        text-align: center;
+        transition: all 0.25s ease;
+    }
+
+        .upload-area:hover,
+        .upload-area.drag-over {
+            background: #eef2ff;
+            border-color: #6366f1;
+        }
+
+    .upload-icon {
+        font-size: 45px;
+        margin-bottom: 12px;
+    }
+
+    .choose-image-btn {
+        background: #6366f1;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 22px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .choose-image-btn:hover {
+            background: #4f46e5;
+        }
+
+    .preview-image {
+        display: block;
+        max-width: 100%;
+        max-height: 320px;
+        object-fit: contain;
+        border-radius: 12px;
+        margin: 20px auto;
+    }
+
+    .submit-btn {
+        width: 100%;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #6366f1, #4338ca);
+        color: white;
+        padding: 15px;
+        font-weight: 700;
+        font-size: 16px;
+        transition: all 0.2s ease;
+    }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79,70,229,0.25);
+        }
+
+    .cancel-btn {
+        display: block;
+        text-align: center;
+        padding: 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        color: #475569;
+        text-decoration: none;
+        margin-top: 12px;
+    }
+
+        .cancel-btn:hover {
+            background: #f1f5f9;
+        }
+
+    .validation-message {
+        color: #dc2626;
+        font-size: 13px;
+    }
+</style>
+
+<div class="container">
+
+    <div class="report-container">
+
+        <div class="report-card">
+
+            <div class="report-heading">
+
+                <div style="font-size:45px;">📋</div>
+
+                <h2>Report Lost / Found Item</h2>
+
+                <p class="text-muted">
+                    Help reconnect belongings with their rightful owners.
+                </p>
+
+            </div>
+
+            <form asp-action="Create"
+                  method="post"
+                  enctype="multipart/form-data"
+                  id="reportForm">
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <h4 class="section-title">Item Details</h4>
+
+                <!-- Item Name -->
+
+                <div class="mb-4">
+
+                    <label asp-for="ItemName" class="form-label">
+                        Item Name *
+                    </label>
+
+                    <input asp-for="ItemName"
+                           class="form-control"
+                           placeholder="Enter the item name" />
+
+                    <span asp-validation-for="ItemName"
+                          class="validation-message">
+                    </span>
+
+                </div>
+
+                <!-- Description -->
+
+                <div class="mb-4">
+
+                    <label asp-for="Description" class="form-label">
+                        Description *
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Describe the item's appearance, colour, brand or identifying features"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="validation-message">
+                    </span>
+
+                </div>
+
+                <!-- Category -->
+
+                <div class="mb-4">
+
+                    <label asp-for="Category" class="form-label">
+                        Category *
+                    </label>
+
+                    <select asp-for="Category" class="form-select">
+
+                        <option value="">Select a category</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Documents">Documents</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Books">Books</option>
+                        <option value="Clothing">Clothing</option>
+                        <option value="Bags">Bags</option>
+                        <option value="Keys">Keys</option>
+                        <option value="Wallet">Wallet</option>
+                        <option value="Other">Other</option>
+
+                    </select>
+
+                    <span asp-validation-for="Category"
+                          class="validation-message">
+                    </span>
+
+                </div>
+
+                <!-- Lost / Found Selection -->
+
+                <div class="mb-4">
+
+                    <label class="form-label">Item Type *</label>
+
+                    <div class="row g-3">
+
+                        <div class="col-6">
+
+                            <input asp-for="ItemType"
+                                   type="radio"
+                                   value="Lost"
+                                   id="lostType"
+                                   class="btn-check" />
+
+                            <label for="lostType"
+                                   class="item-type-option">
+
+                                <div style="font-size:30px;">🔍</div>
+
+                                <strong>Lost Item</strong>
+
+                                <div class="small">
+                                    I lost something
+                                </div>
+
+                            </label>
+
+                        </div>
+
+                        <div class="col-6">
+
+                            <input asp-for="ItemType"
+                                   type="radio"
+                                   value="Found"
+                                   id="foundType"
+                                   class="btn-check" />
+
+                            <label for="foundType"
+                                   class="item-type-option">
+
+                                <div style="font-size:30px;">✓</div>
+
+                                <strong>Found Item</strong>
+
+                                <div class="small">
+                                    I found something
+                                </div>
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <span asp-validation-for="ItemType"
+                          class="validation-message">
+                    </span>
+
+                </div>
+
+                <!-- Location -->
+
+                <div class="mb-4">
+
+                    <label asp-for="Location" class="form-label">
+                        Location *
+                    </label>
+
+                    <input asp-for="Location"
+                           class="form-control"
+                           placeholder="Example: Central Library, Block 34" />
+
+                    <span asp-validation-for="Location"
+                          class="validation-message">
+                    </span>
+
+                </div>
+
+                <!-- Incident Date -->
+
+                <div class="mb-4">
+
+                    <label asp-for="IncidentDate" class="form-label">
+                        Incident Date *
+                    </label>
+
+                    <input asp-for="IncidentDate"
+                           type="date"
+                           class="form-control"
+                           max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+
+                    <span asp-validation-for="IncidentDate"
+                          class="validation-message">
+                    </span>
+
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Photograph Upload -->
+
+                <h4 class="section-title">Item Photograph</h4>
+
+                <p class="text-muted">
+                    Add a clear photograph to help others identify the item.
+                </p>
+
+                <div class="upload-area" id="dropZone">
+
+                    <div id="uploadContent">
+
+                        <div class="upload-icon">📷</div>
+
+                        <h5>Drag and drop your photograph here</h5>
+
+                        <p class="text-muted">
+                            or browse files from your device
+                        </p>
+
+                        <input type="file"
+                               name="imageFile"
+                               id="imageFile"
+                               accept=".jpg,.jpeg,.png,.webp"
+                               hidden />
+
+                        <button type="button"
+                                class="choose-image-btn"
+                                id="chooseImage">
+
+                            Choose Photograph
+
+                        </button>
+
+                        <p class="small text-muted mt-3 mb-0">
+                            JPG, JPEG, PNG, WEBP | Maximum 5 MB
+                        </p>
+
+                    </div>
+
+                    <!-- Image Preview -->
+
+                    <div id="previewContainer" hidden>
+
+                        <img id="imagePreview"
+                             class="preview-image"
+                             alt="Selected item photograph" />
+
+                        <p id="fileInformation"
+                           class="small text-muted">
+                        </p>
+
+                        <button type="button"
+                                id="replaceImage"
+                                class="btn btn-outline-primary btn-sm">
+
+                            Replace Image
+
+                        </button>
+
+                        <button type="button"
+                                id="removeImage"
+                                class="btn btn-outline-danger btn-sm">
+
+                            Remove Image
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div id="imageError"
+                     class="validation-message mt-2"
+                     role="alert">
+                </div>
+
+                @Html.ValidationMessage(
+                    "imageFile",
+                    null,
+                    new { @class = "text-danger" })
+
+                <p class="small text-muted mt-3">
+                    ⓘ Uploading a photograph is optional.
+                </p>
+
+                <hr class="my-4" />
+
+                <!-- Submit Button -->
+
+                <button type="submit" class="submit-btn">
+
+                    Submit Item Report
+
+                </button>
+
+                <a asp-action="Index" class="cancel-btn">
+
+                    Cancel
+
+                </a>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        const imageInput = document.getElementById("imageFile");
+        const dropZone = document.getElementById("dropZone");
+        const imagePreview = document.getElementById("imagePreview");
+        const previewContainer = document.getElementById("previewContainer");
+        const uploadContent = document.getElementById("uploadContent");
+        const imageError = document.getElementById("imageError");
+        const fileInformation = document.getElementById("fileInformation");
+
+        const maxFileSize = 5 * 1024 * 1024;
+
+        const allowedExtensions = [
+            "jpg", "jpeg", "png", "webp"
+        ];
+
+        let previewUrl = null;
+
+        document.getElementById("chooseImage")
+            .addEventListener("click", () => imageInput.click());
+
+        document.getElementById("replaceImage")
+            .addEventListener("click", () => imageInput.click());
+
+        function clearImage() {
+
+            imageInput.value = "";
+
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+
+            imagePreview.removeAttribute("src");
+
+            previewContainer.hidden = true;
+            uploadContent.hidden = false;
+            fileInformation.textContent = "";
+        }
+
+        function validateImage(file) {
+
+            imageError.textContent = "";
+
+            const extension = file.name
+                .split(".")
+                .pop()
+                .toLowerCase();
+
+            if (!allowedExtensions.includes(extension)) {
+
+                clearImage();
+
+                imageError.textContent =
+                    "Only JPG, JPEG, PNG and WEBP images are allowed.";
+
+                return false;
+            }
+
+            if (file.size === 0) {
+
+                clearImage();
+
+                imageError.textContent =
+                    "The selected file is empty.";
+
+                return false;
+            }
+
+            if (file.size > maxFileSize) {
+
+                clearImage();
+
+                imageError.textContent =
+                    "Image size must not exceed 5 MB.";
+
+                return false;
+            }
+
+            return true;
+        }
+
+        function showPreview(file) {
+
+            if (!validateImage(file)) {
+                return;
+            }
+
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+
+            previewUrl = URL.createObjectURL(file);
+
+            imagePreview.src = previewUrl;
+
+            imagePreview.onerror = function () {
+
+                clearImage();
+
+                imageError.textContent =
+                    "Unable to display this image. Choose another file.";
+            };
+
+            fileInformation.textContent =
+                file.name + " | " +
+                (file.size / 1024).toFixed(1) + " KB";
+
+            uploadContent.hidden = true;
+            previewContainer.hidden = false;
+        }
+
+        imageInput.addEventListener("change", function () {
+
+            if (this.files.length > 0) {
+                showPreview(this.files[0]);
+            }
+
+        });
+
+        document.getElementById("removeImage")
+            .addEventListener("click", function () {
+
+                clearImage();
+                imageError.textContent = "";
+
+            });
+
+        // Drag and drop functionality
+
+        dropZone.addEventListener("dragover", function (event) {
+
+            event.preventDefault();
+
+            dropZone.classList.add("drag-over");
+
+        });
+
+        dropZone.addEventListener("dragleave", function (event) {
+
+            event.preventDefault();
+
+            dropZone.classList.remove("drag-over");
+
+        });
+
+        dropZone.addEventListener("drop", function (event) {
+
+            event.preventDefault();
+
+            dropZone.classList.remove("drag-over");
+
+            const files = event.dataTransfer.files;
+
+            if (files.length === 0) {
+                return;
+            }
+
+            if (files.length > 1) {
+
+                imageError.textContent =
+                    "Please select only one photograph.";
+
+                return;
+            }
+
+            const file = files[0];
+
+            if (!validateImage(file)) {
+                return;
+            }
+
+            const dataTransfer = new DataTransfer();
+
+            dataTransfer.items.add(file);
+
+            imageInput.files = dataTransfer.files;
+
+            showPreview(file);
+
+        });
+
+        document.getElementById("reportForm")
+            .addEventListener("submit", function (event) {
+
+                if (imageInput.files.length > 0) {
+
+                    if (!validateImage(imageInput.files[0])) {
+                        event.preventDefault();
+                    }
+
+                }
+
+            });
+
+    </script>
+}

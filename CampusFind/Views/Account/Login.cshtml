@@ -1,0 +1,533 @@
+﻿@model CampusFind.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+}
+
+<style>
+
+    .login-wrapper {
+        max-width: 1000px;
+        margin: 50px auto;
+    }
+
+    .login-card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: white;
+        border-radius: 28px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 20px 60px rgba(15,23,42,0.12);
+    }
+
+    /* Left branding panel */
+
+    .login-brand {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(
+            145deg, #6366f1, #4338ca, #312e81);
+        padding: 50px 35px;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .login-brand::before {
+        content: "";
+        position: absolute;
+        width: 280px;
+        height: 280px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.08);
+        top: -100px;
+        right: -100px;
+        pointer-events: none;
+    }
+
+    .login-brand::after {
+        content: "";
+        position: absolute;
+        width: 250px;
+        height: 250px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.06);
+        bottom: -100px;
+        left: -80px;
+        pointer-events: none;
+    }
+
+    .brand-icon {
+        width: 85px;
+        height: 85px;
+        background: rgba(255,255,255,0.15);
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        margin-bottom: 25px;
+        box-shadow: 0 12px 25px rgba(0,0,0,0.15);
+        transform: rotate(-5deg);
+    }
+
+    .login-brand h1 {
+        font-size: 38px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        margin-bottom: 15px;
+    }
+
+    .brand-description {
+        color: #e0e7ff;
+        line-height: 1.8;
+        font-size: 15px;
+    }
+
+    .brand-feature {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px;
+        margin-top: 12px;
+        background: rgba(255,255,255,0.10);
+        border-radius: 12px;
+        font-size: 14px;
+    }
+
+    /* Right login panel */
+
+    .login-form-panel {
+        padding: 50px 40px;
+        color: #1e293b;
+    }
+
+    .login-heading {
+        margin-bottom: 30px;
+    }
+
+    .login-heading h2 {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.8px;
+    }
+
+    .login-heading p {
+        color: #64748b;
+        font-size: 14px;
+    }
+
+    .login-form-panel .form-label {
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 8px;
+    }
+
+    .login-form-panel .form-control {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 14px 16px;
+        color: #1e293b;
+        transition: all 0.2s ease;
+    }
+
+    .login-form-panel .form-control:focus {
+        background: white;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
+    }
+
+    /* Password visibility */
+
+    .login-password-wrapper {
+        position: relative;
+    }
+
+    .login-password-wrapper input {
+        padding-right: 75px;
+    }
+
+    .login-password-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .login-form-panel .form-check-input:checked {
+        background-color: #6366f1;
+        border-color: #6366f1;
+    }
+
+    /* Login button */
+
+    .login-button {
+        width: 100%;
+        padding: 15px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(
+            135deg, #6366f1, #4338ca);
+        color: white;
+        font-weight: 700;
+        font-size: 16px;
+        box-shadow: 0 6px 15px rgba(79,70,229,0.20);
+        transition: all 0.2s ease;
+    }
+
+    .login-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(79,70,229,0.30);
+    }
+
+    .login-button:active {
+        transform: translateY(0);
+    }
+
+    .login-divider {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 25px 0;
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    .login-divider::before,
+    .login-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #e2e8f0;
+    }
+
+    .register-link-button {
+        display: block;
+        text-align: center;
+        padding: 13px;
+        border: 1px solid #c7d2fe;
+        border-radius: 12px;
+        color: #4f46e5;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .register-link-button:hover {
+        background: #eef2ff;
+        color: #4338ca;
+    }
+
+    .login-footer {
+        text-align: center;
+        margin-top: 25px;
+        font-size: 14px;
+    }
+
+    .login-footer a {
+        color: #64748b;
+        text-decoration: none;
+    }
+
+    .login-footer a:hover {
+        color: #4338ca;
+    }
+
+    .login-security-note {
+        margin-top: 25px;
+        padding: 12px;
+        border-radius: 10px;
+        background: #f0fdf4;
+        color: #166534;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    .login-form-panel .validation-summary-valid {
+        display: none;
+    }
+
+    .login-form-panel .validation-summary-errors {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .login-form-panel .validation-summary-errors ul {
+        margin-bottom: 0;
+        padding-left: 20px;
+    }
+
+    /* Responsive layout */
+
+    @@media (max-width: 768px) {
+
+        .login-wrapper {
+            margin: 20px auto;
+        }
+
+        .login-card {
+            grid-template-columns: 1fr;
+        }
+
+        .login-brand {
+            padding: 30px;
+        }
+
+        .login-brand h1 {
+            font-size: 30px;
+        }
+
+        .brand-feature {
+            display: none;
+        }
+
+        .brand-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        .login-form-panel {
+            padding: 30px 22px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+
+        .login-button,
+        .register-link-button,
+        .login-form-panel .form-control {
+            transition: none;
+        }
+
+        .login-button:hover {
+            transform: none;
+        }
+    }
+
+</style>
+
+<div class="container">
+
+    <div class="login-wrapper">
+
+        <div class="login-card">
+
+            <!-- LEFT BRANDING PANEL -->
+
+            <div class="login-brand">
+
+                <div class="brand-icon">🔍</div>
+
+                <h1>CampusFind</h1>
+
+                <p class="brand-description">
+                    Your campus lost and found platform.
+                    Reconnect belongings with their owners
+                    and build a more connected campus community.
+                </p>
+
+                <div class="brand-feature">
+                    <span>📦</span>
+                    Report lost and found items
+                </div>
+
+                <div class="brand-feature">
+                    <span>🔎</span>
+                    Search and discover belongings
+                </div>
+
+                <div class="brand-feature">
+                    <span>🔐</span>
+                    Secure account authentication
+                </div>
+
+                <div class="brand-feature">
+                    <span>🤝</span>
+                    Help your campus community
+                </div>
+
+            </div>
+
+            <!-- RIGHT LOGIN PANEL -->
+
+            <div class="login-form-panel">
+
+                <div class="login-heading">
+
+                    <h2>Welcome back!</h2>
+
+                    <p>
+                        Sign in to continue to CampusFind.
+                    </p>
+
+                </div>
+
+                <form asp-controller="Account"
+                      asp-action="Login"
+                      asp-route-returnUrl="@ViewData["ReturnUrl"]"
+                      method="post">
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3">
+                    </div>
+
+                    <!-- Email Address -->
+
+                    <div class="mb-4">
+
+                        <label asp-for="Email"
+                               class="form-label">
+                        </label>
+
+                        <input asp-for="Email"
+                               class="form-control"
+                               autocomplete="username"
+                               placeholder="Enter your email address" />
+
+                        <span asp-validation-for="Email"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+                    <!-- Password -->
+
+                    <div class="mb-3">
+
+                        <label asp-for="Password"
+                               class="form-label">
+                        </label>
+
+                        <div class="login-password-wrapper">
+
+                            <input asp-for="Password"
+                                   class="form-control"
+                                   autocomplete="current-password"
+                                   placeholder="Enter your password" />
+
+                            <button type="button"
+                                    id="togglePassword"
+                                    class="login-password-toggle"
+                                    aria-controls="Password"
+                                    aria-pressed="false">
+
+                                Show
+
+                            </button>
+
+                        </div>
+
+                        <span asp-validation-for="Password"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+                    <!-- Remember Me -->
+
+                    <div class="form-check mb-4">
+
+                        <input asp-for="RememberMe"
+                               class="form-check-input" />
+
+                        <label asp-for="RememberMe"
+                               class="form-check-label">
+                        </label>
+
+                    </div>
+
+                    <!-- Login Button -->
+
+                    <button type="submit"
+                            class="login-button">
+
+                        Sign In →
+
+                    </button>
+
+                </form>
+
+                <!-- Registration Link -->
+
+                <div class="login-divider">
+                    New to CampusFind?
+                </div>
+
+                <a asp-controller="Account"
+                   asp-action="Register"
+                   class="register-link-button">
+
+                    Create a Student Account
+
+                </a>
+
+                <div class="login-security-note">
+
+                    🔒 Passwords are protected using
+                    ASP.NET Core Identity.
+
+                </div>
+
+                <div class="login-footer">
+
+                    <a asp-controller="Home"
+                       asp-action="Index">
+
+                        ← Back to CampusFind
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        const passwordInput =
+            document.getElementById("Password");
+
+        const togglePassword =
+            document.getElementById("togglePassword");
+
+        togglePassword.addEventListener("click", function () {
+
+            const isHidden =
+                passwordInput.type === "password";
+
+            passwordInput.type =
+                isHidden ? "text" : "password";
+
+            this.textContent =
+                isHidden ? "Hide" : "Show";
+
+            this.setAttribute(
+                "aria-pressed", String(isHidden));
+
+        });
+
+    </script>
+}

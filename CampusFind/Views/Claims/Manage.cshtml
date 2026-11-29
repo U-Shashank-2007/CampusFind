@@ -1,0 +1,116 @@
+﻿@model IEnumerable<CampusFind.Models.ItemClaim>
+
+@{
+    ViewData["Title"] = "Manage Claims";
+}
+
+<div class="container py-5">
+
+    <h1 class="fw-bold">🛡️ Manage Claims</h1>
+    <p class="text-muted">Review ownership evidence and recovery requests.</p>
+
+    <a asp-controller="Admin" asp-action="Index"
+       class="btn btn-outline-primary mb-4">
+        Back to Dashboard
+    </a>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">No claims submitted yet.</div>
+    }
+
+    @foreach (var claim in Model)
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+
+            <div class="d-flex justify-content-between flex-wrap">
+                <h4 class="fw-bold">@claim.Item?.ItemName</h4>
+                <span class="badge bg-secondary align-self-start">
+                    @claim.Status
+                </span>
+            </div>
+
+            <div class="row g-3 mt-2">
+
+                <div class="col-md-6">
+                    <strong>Claimant</strong>
+                    <p>@claim.Claimant?.FullName</p>
+
+                    <strong>Registration Number</strong>
+                    <p>@claim.Claimant?.RegistrationNumber</p>
+
+                    <strong>Email</strong>
+                    <p>@claim.Claimant?.Email</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Item Location</strong>
+                    <p>@claim.Item?.Location</p>
+
+                    <strong>Submitted On</strong>
+                    <p>@claim.CreatedAt.ToString("dd MMM yyyy")</p>
+
+                    <a asp-controller="Items" asp-action="Details"
+                       asp-route-id="@claim.ItemId"
+                       class="btn btn-sm btn-outline-primary">
+                        View Item
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="bg-light rounded-3 p-3 my-3">
+                <strong>Ownership Evidence</strong>
+                <p class="mb-0" style="overflow-wrap:anywhere;white-space:pre-wrap;">@claim.Evidence</p>
+            </div>
+
+            @if (claim.Status == "Pending")
+            {
+                <form asp-action="Review" method="post">
+
+                    <input type="hidden" name="id" value="@claim.Id" />
+
+                    <label class="form-label fw-bold">
+                        Administrator Remarks
+                    </label>
+
+                    <textarea name="remarks"
+                              class="form-control mb-3"
+                              rows="3"
+                              maxlength="500"
+                              placeholder="Enter your review remarks..."></textarea>
+
+                    <div class="d-flex gap-3">
+
+                        <button type="submit"
+                                name="status"
+                                value="Approved"
+                                class="btn btn-success"
+                                onclick="return confirm('Approve this claim?');">
+                            Approve Claim
+                        </button>
+
+                        <button type="submit"
+                                name="status"
+                                value="Rejected"
+                                class="btn btn-danger"
+                                onclick="return confirm('Reject this claim?');">
+                            Reject Claim
+                        </button>
+
+                    </div>
+
+                </form>
+            }
+            else
+            {
+                <div class="alert alert-secondary mb-0">
+                    <strong>Review Completed</strong>
+                    <p class="mb-0">@claim.AdminRemarks</p>
+                </div>
+            }
+
+        </div>
+    }
+
+</div>

@@ -1,0 +1,80 @@
+﻿using CampusFind.Data;
+using CampusFind.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusFind.Controllers
+{
+    [Authorize(Roles = "Admin")]
+    public class AdminController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+
+        public AdminController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            var model = new AdminDashboardViewModel
+            {
+                TotalUsers = await _context.Users.CountAsync(),
+                TotalItems = await _context.Items.CountAsync(),
+                LostItems = await _context.Items.CountAsync(i => i.ItemType == "Lost"),
+                FoundItems = await _context.Items.CountAsync(i => i.ItemType == "Found"),
+                PendingItems = await _context.Items.CountAsync(i => i.Status == "Pending"),
+                ResolvedItems = await _context.Items.CountAsync(i => i.Status == "Resolved"),
+
+                RecentItems = await _context.Items
+                    .AsNoTracking()
+                    .Include(i => i.Owner)
+                    .OrderByDescending(i => i.CreatedAt)
+                    .Take(10)
+                    .ToListAsync()
+            };
+
+            return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Reports()
+        {
+            return View(await _context.Items
+                .AsNoTracking()
+                .Include(i => i.Owner)
+                .OrderByDescending(i => i.CreatedAt)
+                .ToListAsync());
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Users()
+        {
+            return View(await _context.Users
+                .AsNoTracking()
+                .OrderByDescending(u => u.CreatedAt)
+                .ToListAsync());
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateStatus(int id, string status)
+        {
+            string[] allowed = { "Pending", "Verified", "Resolved", "Rejected" };
+
+            if (!allowed.Contains(status))
+                return BadRequest("Invalid status.");
+
+            var item = await _context.Items.FindAsync(id);
+
+            if (item == null) return NotFound();
+
+            item.Status = status;
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Report status updated.";
+            return RedirectToAction(nameof(Reports));
+        }
+    }
+}

@@ -1,0 +1,87 @@
+﻿@model CampusFind.Models.ItemClaim
+
+@{
+    ViewData["Title"] = "Claim Item";
+    var item = ViewBag.Item as CampusFind.Models.Item;
+}
+
+<div class="container py-5" style="max-width:850px;">
+
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+
+        <h2 class="fw-bold">📦 Claim Found Item</h2>
+        <p class="text-muted">
+            Provide sufficient evidence to verify your ownership.
+        </p>
+
+        @if (item != null)
+        {
+            <div class="bg-light rounded-4 p-4 mb-4">
+
+                @if (!string.IsNullOrEmpty(item.ImagePath))
+                {
+                    <img src="@item.ImagePath"
+                         alt="@item.ItemName"
+                         class="rounded-3 mb-3"
+                         style="width:150px;height:150px;object-fit:cover;" />
+                }
+
+                <h4 class="fw-bold">@item.ItemName</h4>
+                <p>Category: @item.Category</p>
+                <p>📍 @item.Location</p>
+                <span class="badge bg-success">@item.Status</span>
+
+            </div>
+        }
+
+        <form asp-action="Create" method="post">
+
+            <input type="hidden" name="itemId" value="@Model.ItemId" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <label asp-for="Evidence" class="form-label fw-bold">
+                Ownership Evidence
+            </label>
+
+            <textarea asp-for="Evidence"
+                      class="form-control"
+                      rows="6"
+                      minlength="20"
+                      maxlength="1000"
+                      required
+                      placeholder="Describe unique marks, identifying features or other proof of ownership."></textarea>
+
+            <span asp-validation-for="Evidence"
+                  class="text-danger"></span>
+
+            <small class="text-muted">
+                Minimum 20 and maximum 1000 characters.
+            </small>
+
+            <div class="alert alert-info mt-4">
+                Your evidence will be reviewed by an administrator.
+                Do not include passwords, PINs or sensitive credentials.
+            </div>
+
+            <div class="d-flex gap-3 flex-wrap">
+
+                <button type="submit" class="btn btn-primary px-4">
+                    Submit Claim
+                </button>
+
+                <a asp-controller="Items" asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

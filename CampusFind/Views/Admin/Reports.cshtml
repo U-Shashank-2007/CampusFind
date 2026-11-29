@@ -1,0 +1,94 @@
+﻿@model IEnumerable<CampusFind.Models.Item>
+
+@{
+    ViewData["Title"] = "Manage Reports";
+}
+
+<div class="container py-5">
+
+    <h1 class="fw-bold">Manage Reports</h1>
+    <p class="text-muted">Review and manage all reported items.</p>
+
+    <a asp-action="Index" class="btn btn-outline-primary mb-4">
+        Back to Dashboard
+    </a>
+
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Item</th>
+                        <th>Owner</th>
+                        <th>Type</th>
+                        <th>Location</th>
+                        <th>Status Management</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.ItemName</td>
+                            <td>@(item.Owner?.FullName ?? "Legacy Report")</td>
+                            <td>@item.ItemType</td>
+                            <td>@item.Location</td>
+
+                            <td>
+                                <form asp-action="UpdateStatus"
+                                      method="post" class="d-flex gap-2">
+
+                                    <input type="hidden" name="id" value="@item.Id" />
+
+                                    <select name="status" class="form-select form-select-sm">
+
+                                        @foreach (var status in new[]
+                                        {
+                                            "Pending", "Verified", "Resolved", "Rejected"
+                                        })
+                                        {
+                                            <option value="@status"
+                                                    selected="@(item.Status == status)">
+                                                @status
+                                            </option>
+                                        }
+
+                                    </select>
+
+                                    <button class="btn btn-sm btn-primary">
+                                        Save
+                                    </button>
+
+                                </form>
+                            </td>
+
+                            <td>
+                                <div class="d-flex gap-2">
+
+                                    <a asp-controller="Items" asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-primary">View</a>
+
+                                    <a asp-controller="Items" asp-action="Edit"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-secondary">Edit</a>
+
+                                    <a asp-controller="Items" asp-action="Delete"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-danger">Delete</a>
+
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+</div>

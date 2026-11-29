@@ -1,0 +1,865 @@
+﻿@using CampusFind.Models
+@using Microsoft.AspNetCore.Identity
+
+@inject UserManager<ApplicationUser> UserManager
+
+@{
+    var isAuthenticated =
+        User.Identity?.IsAuthenticated == true;
+
+    ApplicationUser? currentUser = null;
+
+    if (isAuthenticated)
+    {
+        currentUser = await UserManager.GetUserAsync(User);
+    }
+
+    var displayName =
+        currentUser?.FullName ?? "User";
+
+    var email =
+        currentUser?.Email ?? "";
+
+    var isAdmin =
+        User.IsInRole("Admin");
+
+    var roleName =
+        isAdmin ? "Administrator" : "Student";
+
+    var initials = string.Concat(
+        displayName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(name => char.ToUpperInvariant(name[0]))
+    );
+
+    if (string.IsNullOrWhiteSpace(initials))
+    {
+        initials = "U";
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - CampusFind</title>
+
+    <script type="importmap"></script>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/CampusFind.styles.css"
+          asp-append-version="true" />
+
+    <style>
+
+        /* =========================================
+           NAVIGATION BAR
+        ========================================= */
+
+        .campus-navbar {
+            background: white;
+            padding: 14px 0;
+            border-bottom: 1px solid #e8e8f0;
+            box-shadow: 0 4px 20px rgba(15,23,42,0.04);
+        }
+
+        .campus-navbar .navbar-brand {
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+        }
+
+        .campus-navbar .nav-link {
+            color: #475569;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 14px;
+            border-radius: 9px;
+            transition: all 0.2s ease;
+        }
+
+        .campus-navbar .nav-link:hover {
+            color: #5546d8;
+            background: #f5f3ff;
+        }
+
+        /* =========================================
+           AUTHENTICATION BUTTONS
+        ========================================= */
+
+        .campus-login-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 22px;
+            border: 1px solid #c7c3f5;
+            border-radius: 10px;
+            background: white;
+            color: #5546d8;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .campus-login-btn:hover {
+            background: #f5f3ff;
+            color: #4338ca;
+            border-color: #5546d8;
+        }
+
+        .campus-register-btn,
+        .campus-report-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 22px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            background: linear-gradient(
+                135deg, #6366f1, #4338ca);
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 5px 12px rgba(79,70,229,0.18);
+            transition: all 0.2s ease;
+        }
+
+        .campus-register-btn:hover,
+        .campus-report-btn:hover {
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79,70,229,0.25);
+        }
+
+        /* =========================================
+           PROFILE BUTTON
+        ========================================= */
+
+        .campus-profile-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 12px 6px 6px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .campus-profile-toggle:hover {
+            background: #eef2ff;
+            border-color: #c7d2fe;
+        }
+
+        .campus-avatar {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            background: linear-gradient(
+                135deg, #6366f1, #4338ca);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(79,70,229,0.20);
+        }
+
+        .campus-profile-info {
+            text-align: left;
+            line-height: 1.3;
+            min-width: 0;
+        }
+
+        .campus-profile-name {
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 700;
+            max-width: 140px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .campus-profile-role {
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        /* =========================================
+           PROFILE DROPDOWN
+        ========================================= */
+
+        .campus-profile-menu {
+            width: 285px;
+            max-width: 100%;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            margin-top: 12px !important;
+            box-shadow: 0 15px 40px rgba(15,23,42,0.12);
+        }
+
+        .campus-dropdown-header {
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 10px;
+        }
+
+        .campus-dropdown-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            overflow-wrap: anywhere;
+        }
+
+        .campus-dropdown-email {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 4px;
+            overflow-wrap: anywhere;
+        }
+
+        .campus-role-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            margin-top: 10px;
+            background: #eef2ff;
+            color: #4338ca;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .campus-admin-badge {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .campus-profile-menu .dropdown-item {
+            padding: 11px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #334155;
+        }
+
+        .campus-profile-menu .dropdown-item:hover {
+            background: #f5f3ff;
+            color: #4338ca;
+        }
+
+        .campus-profile-menu .dropdown-item.disabled {
+            color: #94a3b8;
+            background: transparent;
+        }
+
+        .campus-coming-soon {
+            font-size: 10px;
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 3px 7px;
+            border-radius: 6px;
+        }
+
+        .campus-logout-btn {
+            width: 100%;
+            border: none;
+            background: transparent;
+            text-align: left;
+            color: #dc2626 !important;
+            font-weight: 600;
+        }
+
+        .campus-logout-btn:hover {
+            background: #fef2f2 !important;
+        }
+
+        /* =========================================
+           SUCCESS NOTIFICATION
+        ========================================= */
+
+        .campus-notification {
+            position: fixed;
+            top: 90px;
+            right: 25px;
+            width: 380px;
+            max-width: calc(100vw - 30px);
+            z-index: 1080;
+        }
+
+        .campus-notification .alert {
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(15,23,42,0.12);
+            font-size: 14px;
+        }
+
+        /* =========================================
+           RESPONSIVE DESIGN
+        ========================================= */
+
+        @@media (max-width: 991px) {
+
+            .campus-navbar .navbar-collapse {
+                padding-top: 15px;
+            }
+
+            .campus-navbar .nav-item {
+                margin-bottom: 6px;
+            }
+
+            .campus-login-btn,
+            .campus-register-btn,
+            .campus-report-btn {
+                width: 100%;
+            }
+
+            .campus-profile-toggle {
+                width: 100%;
+            }
+
+            .campus-profile-menu {
+                width: 100%;
+                box-shadow: none;
+            }
+
+            .campus-profile-name {
+                max-width: 200px;
+            }
+        }
+
+        @@media (max-width: 576px) {
+
+            .campus-notification {
+                top: 80px;
+                right: 15px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+
+            .campus-navbar .nav-link,
+            .campus-login-btn,
+            .campus-register-btn,
+            .campus-report-btn,
+            .campus-profile-toggle {
+                transition: none;
+            }
+
+            .campus-register-btn:hover,
+            .campus-report-btn:hover {
+                transform: none;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- =========================================
+         NAVIGATION BAR
+    ========================================== -->
+
+    <header>
+
+        <nav class="navbar navbar-expand-lg navbar-light
+                    campus-navbar mb-3">
+
+            <div class="container">
+
+                <!-- BRAND LOGO -->
+
+                <a class="navbar-brand"
+                   asp-controller="Home"
+                   asp-action="Index">
+
+                    <span style="color: #5546d8;">Campus</span><span style="color: #17172d;">Find</span>
+
+                </a>
+
+                <!-- MOBILE MENU BUTTON -->
+
+                <button class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mainNavbar"
+                        aria-controls="mainNavbar"
+                        aria-expanded="false"
+                        aria-label="Toggle navigation">
+
+                    <span class="navbar-toggler-icon"></span>
+
+                </button>
+
+                <!-- NAVIGATION LINKS -->
+
+                <div class="navbar-collapse collapse"
+                     id="mainNavbar">
+
+                    <ul class="navbar-nav ms-auto
+                               align-items-lg-center gap-lg-2">
+
+                        <!-- HOME -->
+
+                        <li class="nav-item">
+
+                            <a class="nav-link"
+                               asp-controller="Home"
+                               asp-action="Index">
+
+                                Home
+
+                            </a>
+
+                        </li>
+
+                        <!-- BROWSE ITEMS -->
+
+                        <li class="nav-item">
+
+                            <a class="nav-link"
+                               asp-controller="Items"
+                               asp-action="Index">
+
+                                Browse Items
+
+                            </a>
+
+                        </li>
+
+                        <!-- HOW IT WORKS -->
+
+                        <li class="nav-item">
+
+                            <a class="nav-link"
+                               asp-controller="Home"
+                               asp-action="Index"
+                               asp-fragment="how-it-works">
+
+                                How It Works
+
+                            </a>
+
+                        </li>
+
+                        @if (isAuthenticated)
+                        {
+                            <!-- AUTHENTICATED USER -->
+
+                            <li class="nav-item ms-lg-2">
+
+                                <a class="campus-report-btn"
+                                   asp-controller="Items"
+                                   asp-action="Create">
+
+                                    + Report an Item
+
+                                </a>
+
+                            </li>
+
+                            <!-- PROFILE DROPDOWN -->
+
+                            <li class="nav-item dropdown ms-lg-2">
+
+                                <button class="campus-profile-toggle
+                                               dropdown-toggle"
+                                        type="button"
+                                        id="profileDropdown"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false">
+
+                                    <div class="campus-avatar">
+
+                                        @initials
+
+                                    </div>
+
+                                    <div class="campus-profile-info">
+
+                                        <div class="campus-profile-name">
+
+                                            @displayName
+
+                                        </div>
+
+                                        <div class="campus-profile-role">
+
+                                            @roleName
+
+                                        </div>
+
+                                    </div>
+
+                                </button>
+
+                                <ul class="dropdown-menu
+                                           dropdown-menu-end
+                                           campus-profile-menu"
+                                    aria-labelledby="profileDropdown">
+
+                                    <!-- ACCOUNT INFORMATION -->
+
+                                    <li>
+
+                                        <div class="campus-dropdown-header">
+
+                                            <div class="campus-dropdown-name">
+
+                                                @displayName
+
+                                            </div>
+
+                                            <div class="campus-dropdown-email">
+
+                                                @email
+
+                                            </div>
+
+                                            @if (isAdmin)
+                                            {
+                                                <span class="campus-role-badge
+                                                             campus-admin-badge">
+
+                                                    🛡️ Administrator
+
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="campus-role-badge">
+
+                                                    🎓 Student Account
+
+                                                </span>
+                                            }
+
+                                        </div>
+
+                                    </li>
+
+                                    <li>
+                                        <hr class="dropdown-divider" />
+                                    </li>
+
+                                    <!-- MY PROFILE -->
+
+                                    <li>
+
+                                        <span class="dropdown-item disabled
+                                                     d-flex justify-content-between
+                                                     align-items-center"
+                                              aria-disabled="true">
+
+                                            <span>👤 My Profile</span>
+
+                                            <span class="campus-coming-soon">
+
+                                                Soon
+
+                                            </span>
+
+                                        </span>
+
+                                    </li>
+
+                                    <!-- MY REPORTS -->
+
+                                    <li>
+
+                                        <span class="dropdown-item disabled
+                                                     d-flex justify-content-between
+                                                     align-items-center"
+                                              aria-disabled="true">
+
+                                            <span>📋 My Reports</span>
+
+                                            <span class="campus-coming-soon">
+
+                                                Soon
+
+                                            </span>
+
+                                        </span>
+
+                                    </li>
+
+                                    <!-- MY CLAIMS -->
+
+                                    <li>
+
+                                        <span class="dropdown-item disabled
+                                                     d-flex justify-content-between
+                                                     align-items-center"
+                                              aria-disabled="true">
+
+                                            <span>📦 My Claims</span>
+
+                                            <span class="campus-coming-soon">
+
+                                                Soon
+
+                                            </span>
+
+                                        </span>
+
+                                    </li>
+
+                                    <!-- ADMIN DASHBOARD -->
+
+                                    @if (isAdmin)
+                                    {
+                                        <li>
+
+                                            <hr class="dropdown-divider" />
+
+                                        </li>
+
+                                        <li>
+
+                                            <span class="dropdown-item disabled
+                                                         d-flex justify-content-between
+                                                         align-items-center"
+                                                  aria-disabled="true">
+
+                                                <span>🛡️ Admin Dashboard</span>
+
+                                                <span class="campus-coming-soon">
+
+                                                    Soon
+
+                                                </span>
+
+                                            </span>
+
+                                        </li>
+                                    }
+
+                                    <li>
+
+                                        <hr class="dropdown-divider" />
+
+                                    </li>
+
+                                    <!-- SECURE LOGOUT -->
+
+                                    <li>
+
+                                        <form asp-controller="Account"
+                                              asp-action="Logout"
+                                              method="post"
+                                              class="m-0">
+
+                                            <button type="submit"
+                                                    class="dropdown-item
+                                                           campus-logout-btn">
+
+                                                ↪ Logout
+
+                                            </button>
+
+                                        </form>
+
+                                    </li>
+
+                                </ul>
+
+                            </li>
+                        }
+                        else
+                        {
+                            <!-- GUEST USER -->
+
+                            <li class="nav-item ms-lg-2">
+
+                                <a class="campus-login-btn"
+                                   asp-controller="Account"
+                                   asp-action="Login">
+
+                                    Login
+
+                                </a>
+
+                            </li>
+
+                            <li class="nav-item">
+
+                                <a class="campus-register-btn"
+                                   asp-controller="Account"
+                                   asp-action="Register">
+
+                                    Register →
+
+                                </a>
+
+                            </li>
+                        }
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </nav>
+
+    </header>
+
+    <!-- =========================================
+         SUCCESS NOTIFICATIONS
+    ========================================== -->
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="campus-notification">
+
+            <div class="alert alert-success alert-dismissible
+                        fade show"
+                 id="campusSuccessAlert"
+                 role="alert">
+
+                <strong>✓ Success!</strong>
+
+                <div class="mt-1">
+
+                    @successMessage
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Close">
+
+                </button>
+
+            </div>
+
+        </div>
+    }
+
+    <!-- =========================================
+         MAIN PAGE CONTENT
+    ========================================== -->
+
+    <div class="container-fluid p-0">
+
+        <main role="main">
+
+            @RenderBody()
+
+        </main>
+
+    </div>
+
+    <!-- =========================================
+         FOOTER
+    ========================================== -->
+
+    <footer class="border-top mt-5 py-4"
+            style="background: #f8f8fc;">
+
+        <div class="container">
+
+            <div class="row align-items-center gy-3">
+
+                <div class="col-md-6">
+
+                    <h5 class="fw-bold mb-1">
+
+                        <span style="color: #5546d8;">Campus</span>Find
+
+                    </h5>
+
+                    <p class="text-muted small mb-0">
+
+                        Smart Lost and Found Portal for
+                        Lovely Professional University.
+
+                    </p>
+
+                </div>
+
+                <div class="col-md-6 text-md-end">
+
+                    <span class="text-muted small">
+
+                        © 2026 CampusFind | LPU Campus Innovation
+
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- =========================================
+         JAVASCRIPT FILES
+    ========================================== -->
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true"></script>
+
+    <!-- AUTOMATIC NOTIFICATION DISMISSAL -->
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const successAlert =
+                document.getElementById("campusSuccessAlert");
+
+            if (successAlert) {
+
+                setTimeout(function () {
+
+                    if (successAlert.isConnected) {
+
+                        const alertInstance =
+                            bootstrap.Alert.getOrCreateInstance(
+                                successAlert);
+
+                        alertInstance.close();
+
+                    }
+
+                }, 5000);
+
+            }
+
+        });
+
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+
+</html>

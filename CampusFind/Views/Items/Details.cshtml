@@ -1,0 +1,473 @@
+﻿@model CampusFind.Models.Item
+
+@{
+    ViewData["Title"] = "Item Details";
+}
+
+<style>
+
+    .details-container {
+        max-width: 1050px;
+        margin: 35px auto;
+        color: #1e293b;
+    }
+
+    .details-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 10px 35px rgba(0,0,0,0.06);
+    }
+
+    .details-image-area {
+        background: #f1f5f9;
+        min-height: 350px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 25px;
+    }
+
+    .details-image {
+        width: 100%;
+        max-height: 450px;
+        object-fit: contain;
+        border-radius: 14px;
+        cursor: zoom-in;
+    }
+
+    .details-placeholder {
+        text-align: center;
+        color: #64748b;
+    }
+
+    .details-content {
+        padding: clamp(20px, 4vw, 35px);
+    }
+
+    .details-title {
+        font-size: 30px;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    .details-description {
+        color: #475569;
+        line-height: 1.8;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .info-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+        height: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .info-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 6px;
+    }
+
+    .info-value {
+        font-size: 15px;
+        font-weight: 650;
+        color: #1e293b;
+    }
+
+    .detail-badge {
+        display: inline-block;
+        padding: 7px 14px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .lost-badge {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .found-badge {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .neutral-badge {
+        background: #e2e8f0;
+        color: #475569;
+    }
+
+    .status-badge {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .modal-item-image {
+        display: block;
+        max-width: 100%;
+        max-height: 75vh;
+        object-fit: contain;
+        margin: auto;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+</style>
+
+<div class="container">
+
+    <div class="details-container">
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary mb-4">
+
+            ← Back to Browse Items
+
+        </a>
+
+        <div class="details-card">
+
+            <div class="row g-0">
+
+                <!-- Item Photograph -->
+
+                <div class="col-lg-5">
+
+                    <div class="details-image-area">
+
+                        @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                        {
+                            <img src="@Url.Content(Model.ImagePath)"
+                                 id="itemPhoto"
+                                 class="details-image"
+                                 alt="@Model.ItemName"
+                                 tabindex="0"
+                                 role="button"
+                                 aria-label="Enlarge item photograph" />
+
+                            <div id="photoFallback"
+                                 class="details-placeholder"
+                                 hidden>
+
+                                <div style="font-size:60px;">📷</div>
+
+                                <h5>Image unavailable</h5>
+
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="details-placeholder">
+
+                                <div style="font-size:60px;">📷</div>
+
+                                <h5>No photograph available</h5>
+
+                                <p>
+                                    A photograph was not attached
+                                    to this report.
+                                </p>
+
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+
+                <!-- Item Information -->
+
+                <div class="col-lg-7">
+
+                    <div class="details-content">
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+
+                            <span class="detail-badge @(Model.ItemType == "Lost"
+                                                                ? "lost-badge"
+                                                                : Model.ItemType == "Found"
+                                                                    ? "found-badge"
+                                                                    : "neutral-badge")">
+
+                                @Model.ItemType
+
+                            </span>
+
+                            <span class="detail-badge status-badge">
+
+                                @Model.Status
+
+                            </span>
+
+                        </div>
+
+                        <h1 class="details-title">
+
+                            @Model.ItemName
+
+                        </h1>
+
+                        <p class="text-muted">
+
+                            Report ID: #@Model.Id
+
+                        </p>
+
+                        <hr />
+
+                        <h5 class="fw-bold">Description</h5>
+
+                        <p class="details-description">@Model.Description</p>
+
+                        <div class="row g-3 mt-2">
+
+                            <div class="col-sm-6">
+
+                                <div class="info-box">
+
+                                    <div class="info-label">
+                                        Category
+                                    </div>
+
+                                    <div class="info-value">
+                                        @Model.Category
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-sm-6">
+
+                                <div class="info-box">
+
+                                    <div class="info-label">
+                                        Location
+                                    </div>
+
+                                    <div class="info-value">
+                                        @Model.Location
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-sm-6">
+
+                                <div class="info-box">
+
+                                    <div class="info-label">
+                                        Incident Date
+                                    </div>
+
+                                    <div class="info-value">
+
+                                        @Model.IncidentDate.ToString("dd MMM yyyy")
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-sm-6">
+
+                                <div class="info-box">
+
+                                    <div class="info-label">
+                                        Reported On
+                                    </div>
+
+                                    <div class="info-value">
+
+                                        @Model.CreatedAt.ToString("dd MMM yyyy")
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <a asp-action="Edit"
+                               asp-route-id="@Model.Id"
+                               class="btn btn-warning">
+
+                                Edit Item
+
+                            </a>
+
+                            <a asp-action="Delete"
+                               asp-route-id="@Model.Id"
+                               class="btn btn-outline-danger">
+
+                                Delete Item
+
+                            </a>
+
+                            <a asp-action="Index"
+                               class="btn btn-outline-secondary">
+
+                                Browse Items
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Full-Size Photograph Modal -->
+
+<div class="modal fade"
+     id="detailsImageModal"
+     tabindex="-1"
+     aria-labelledby="detailsModalTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title" id="detailsModalTitle">
+
+                    @Model.ItemName
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body bg-light">
+
+                <img id="expandedPhoto"
+                     class="modal-item-image"
+                     alt="@Model.ItemName" />
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+
+        const photo = document.getElementById("itemPhoto");
+
+        if (photo) {
+
+            const fallback =
+                document.getElementById("photoFallback");
+
+            const modalElement =
+                document.getElementById("detailsImageModal");
+
+            const expandedPhoto =
+                document.getElementById("expandedPhoto");
+
+            const modal = new bootstrap.Modal(modalElement);
+
+            function showFallback() {
+
+                photo.hidden = true;
+
+                fallback.hidden = false;
+
+            }
+
+            function openPhoto() {
+
+                if (photo.hidden || photo.naturalWidth === 0) {
+                    return;
+                }
+
+                expandedPhoto.src =
+                    photo.currentSrc || photo.src;
+
+                modal.show();
+
+            }
+
+            photo.addEventListener("error", showFallback);
+
+            if (photo.complete && photo.naturalWidth === 0) {
+
+                showFallback();
+
+            }
+
+            photo.addEventListener("click", openPhoto);
+
+            photo.addEventListener("keydown", function (event) {
+
+                if (event.key === "Enter" || event.key === " ") {
+
+                    event.preventDefault();
+
+                    openPhoto();
+
+                }
+
+            });
+
+            modalElement.addEventListener(
+                "hidden.bs.modal",
+                function () {
+
+                    expandedPhoto.removeAttribute("src");
+
+                }
+            );
+
+        }
+
+    </script>
+}

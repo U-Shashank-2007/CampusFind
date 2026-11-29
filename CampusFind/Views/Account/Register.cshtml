@@ -1,0 +1,569 @@
+﻿@model CampusFind.ViewModels.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Create Account";
+}
+
+<style>
+
+    .register-container {
+        max-width: 650px;
+        margin: 40px auto;
+    }
+
+    .register-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: clamp(20px, 5vw, 40px);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+        color: #1e293b;
+    }
+
+    .register-heading {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .register-heading h2 {
+        font-weight: 800;
+        letter-spacing: -0.5px;
+    }
+
+    .register-icon {
+        background: #eef2ff;
+        width: 80px;
+        height: 80px;
+        border-radius: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        font-size: 38px;
+    }
+
+    .register-card .form-label {
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .register-card .form-control {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 12px 15px;
+        color: #1e293b;
+    }
+
+    .register-card .form-control:focus {
+        background: white;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
+    }
+
+    .password-wrapper {
+        position: relative;
+    }
+
+    .password-wrapper input {
+        padding-right: 75px !important;
+    }
+
+    .password-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: transparent;
+        border: none;
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .strength-track {
+        height: 7px;
+        background: #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 12px 0 8px;
+    }
+
+    .strength-bar {
+        height: 100%;
+        width: 0%;
+        background: #ef4444;
+        transition: width 0.3s ease,
+                    background 0.3s ease;
+    }
+
+    .password-rules {
+        list-style: none;
+        padding-left: 0;
+        margin-top: 12px;
+        font-size: 13px;
+        color: #64748b;
+    }
+
+    .password-rules li {
+        margin-bottom: 5px;
+    }
+
+    .password-rules li.valid {
+        color: #16a34a;
+        font-weight: 600;
+    }
+
+    .register-button {
+        width: 100%;
+        background: linear-gradient(135deg, #6366f1, #4338ca);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 15px;
+        font-weight: 700;
+        transition: all 0.2s ease;
+    }
+
+    .register-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(79,70,229,0.25);
+    }
+
+    .register-footer {
+        text-align: center;
+        margin-top: 20px;
+        color: #64748b;
+        font-size: 14px;
+    }
+
+</style>
+
+<div class="container">
+
+    <div class="register-container">
+
+        <div class="register-card">
+
+            <div class="register-heading">
+
+                <div class="register-icon">🎓</div>
+
+                <h2>Create your account</h2>
+
+                <p class="text-muted">
+                    Join the CampusFind community and help
+                    reconnect belongings with their owners.
+                </p>
+
+            </div>
+
+            <form asp-controller="Account"
+                  asp-action="Register"
+                  method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <!-- Full Name -->
+
+                <div class="mb-3">
+
+                    <label asp-for="FullName"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="FullName"
+                           class="form-control"
+                           autocomplete="name"
+                           placeholder="Enter your full name" />
+
+                    <span asp-validation-for="FullName"
+                          class="text-danger small">
+                    </span>
+
+                </div>
+
+                <!-- Registration Number -->
+
+                <div class="mb-3">
+
+                    <label asp-for="RegistrationNumber"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="RegistrationNumber"
+                           class="form-control"
+                           placeholder="Enter university registration number" />
+
+                    <span asp-validation-for="RegistrationNumber"
+                          class="text-danger small">
+                    </span>
+
+                </div>
+
+                <!-- Department -->
+
+                <div class="mb-3">
+
+                    <label asp-for="Department"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="Department"
+                           class="form-control"
+                           placeholder="e.g. CSE - AI and Robotics" />
+
+                    <span asp-validation-for="Department"
+                          class="text-danger small">
+                    </span>
+
+                </div>
+
+                <!-- Email -->
+
+                <div class="mb-3">
+
+                    <label asp-for="Email"
+                           class="form-label">
+                    </label>
+
+                    <input asp-for="Email"
+                           class="form-control"
+                           autocomplete="email"
+                           placeholder="Enter your email address" />
+
+                    <span asp-validation-for="Email"
+                          class="text-danger small">
+                    </span>
+
+                </div>
+
+                <!-- Password -->
+
+                <div class="mb-3">
+
+                    <label asp-for="Password"
+                           class="form-label">
+                    </label>
+
+                    <div class="password-wrapper">
+
+                        <input asp-for="Password"
+                               class="form-control"
+                               autocomplete="new-password"
+                               placeholder="Create a password" />
+
+                        <button type="button"
+                                class="password-toggle"
+                                data-target="Password"
+                                aria-pressed="false">
+
+                            Show
+
+                        </button>
+
+                    </div>
+
+                    <span asp-validation-for="Password"
+                          class="text-danger small">
+                    </span>
+
+                    <!-- Password Requirements Indicator -->
+
+                    <div class="strength-track">
+
+                        <div class="strength-bar"
+                             id="strengthBar">
+                        </div>
+
+                    </div>
+
+                    <small id="strengthText"
+                           class="text-muted"
+                           aria-live="polite">
+
+                        Password requirements
+
+                    </small>
+
+                    <ul class="password-rules">
+
+                        <li id="lengthRule">
+                            ○ Minimum 8 characters
+                        </li>
+
+                        <li id="uppercaseRule">
+                            ○ One uppercase letter
+                        </li>
+
+                        <li id="lowercaseRule">
+                            ○ One lowercase letter
+                        </li>
+
+                        <li id="numberRule">
+                            ○ One numeric digit
+                        </li>
+
+                        <li id="specialRule">
+                            ○ One special character
+                        </li>
+
+                    </ul>
+
+                </div>
+
+                <!-- Confirm Password -->
+
+                <div class="mb-4">
+
+                    <label asp-for="ConfirmPassword"
+                           class="form-label">
+                    </label>
+
+                    <div class="password-wrapper">
+
+                        <input asp-for="ConfirmPassword"
+                               class="form-control"
+                               autocomplete="new-password"
+                               placeholder="Re-enter your password" />
+
+                        <button type="button"
+                                class="password-toggle"
+                                data-target="ConfirmPassword"
+                                aria-pressed="false">
+
+                            Show
+
+                        </button>
+
+                    </div>
+
+                    <span asp-validation-for="ConfirmPassword"
+                          class="text-danger small">
+                    </span>
+
+                    <small id="passwordMatch"
+                           aria-live="polite">
+                    </small>
+
+                </div>
+
+                <button type="submit"
+                        class="register-button">
+
+                    Create Account
+
+                </button>
+
+                <div class="register-footer">
+
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       class="text-decoration-none">
+
+                        ← Back to CampusFind
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        const password =
+            document.getElementById("Password");
+
+        const confirmPassword =
+            document.getElementById("ConfirmPassword");
+
+        const strengthBar =
+            document.getElementById("strengthBar");
+
+        const strengthText =
+            document.getElementById("strengthText");
+
+        const passwordMatch =
+            document.getElementById("passwordMatch");
+
+        // Show and hide password
+
+        document.querySelectorAll(".password-toggle")
+            .forEach(button => {
+
+                button.addEventListener("click", function () {
+
+                    const input = document.getElementById(
+                        this.dataset.target
+                    );
+
+                    const visible = input.type === "password";
+
+                    input.type = visible
+                        ? "text"
+                        : "password";
+
+                    this.textContent = visible
+                        ? "Hide"
+                        : "Show";
+
+                    this.setAttribute(
+                        "aria-pressed", String(visible));
+
+                });
+
+            });
+
+        // Update password requirement
+
+        function updateRule(id, valid, message) {
+
+            const rule = document.getElementById(id);
+
+            rule.classList.toggle("valid", valid);
+
+            rule.textContent =
+                (valid ? "✓ " : "○ ") + message;
+
+        }
+
+        // Password requirements indicator
+
+        function checkStrength() {
+
+            const value = password.value;
+
+            const rules = [
+
+                {
+                    id: "lengthRule",
+                    valid: value.length >= 8,
+                    message: "Minimum 8 characters"
+                },
+
+                {
+                    id: "uppercaseRule",
+                    valid: /[A-Z]/.test(value),
+                    message: "One uppercase letter"
+                },
+
+                {
+                    id: "lowercaseRule",
+                    valid: /[a-z]/.test(value),
+                    message: "One lowercase letter"
+                },
+
+                {
+                    id: "numberRule",
+                    valid: /[0-9]/.test(value),
+                    message: "One numeric digit"
+                },
+
+                {
+                    id: "specialRule",
+                    valid: /[^a-zA-Z0-9]/.test(value),
+                    message: "One special character"
+                }
+
+            ];
+
+            let score = 0;
+
+            rules.forEach(rule => {
+
+                updateRule(
+                    rule.id,
+                    rule.valid,
+                    rule.message
+                );
+
+                if (rule.valid) {
+                    score++;
+                }
+
+            });
+
+            strengthBar.style.width =
+                (score * 20) + "%";
+
+            if (score <= 2) {
+
+                strengthBar.style.background = "#ef4444";
+
+            } else if (score < 5) {
+
+                strengthBar.style.background = "#f59e0b";
+
+            } else {
+
+                strengthBar.style.background = "#16a34a";
+
+            }
+
+            strengthText.textContent =
+                score + " of 5 requirements satisfied";
+
+        }
+
+        // Confirm password validation
+
+        function checkPasswordMatch() {
+
+            if (confirmPassword.value.length === 0) {
+
+                passwordMatch.textContent = "";
+
+                return;
+
+            }
+
+            if (password.value === confirmPassword.value) {
+
+                passwordMatch.textContent =
+                    "✓ Passwords match";
+
+                passwordMatch.className =
+                    "text-success small";
+
+            } else {
+
+                passwordMatch.textContent =
+                    "Passwords do not match";
+
+                passwordMatch.className =
+                    "text-danger small";
+
+            }
+
+        }
+
+        password.addEventListener("input", function () {
+
+            checkStrength();
+
+            checkPasswordMatch();
+
+        });
+
+        confirmPassword.addEventListener(
+            "input", checkPasswordMatch
+        );
+
+        checkStrength();
+
+        checkPasswordMatch();
+
+    </script>
+}

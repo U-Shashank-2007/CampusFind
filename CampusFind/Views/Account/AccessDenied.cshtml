@@ -1,0 +1,252 @@
+﻿@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<style>
+
+    .denied-wrapper {
+        max-width: 650px;
+        margin: 60px auto;
+        padding: 15px;
+    }
+
+    .denied-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 28px;
+        padding: clamp(25px, 6vw, 50px);
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(15,23,42,0.10);
+        color: #1e293b;
+    }
+
+    .denied-icon {
+        width: 110px;
+        height: 110px;
+        margin: 0 auto 25px;
+        background: linear-gradient(
+            135deg, #fee2e2, #fecaca);
+        border-radius: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 52px;
+        box-shadow: 0 12px 25px rgba(239,68,68,0.15);
+    }
+
+    .denied-code {
+        font-size: 65px;
+        font-weight: 800;
+        color: #dc2626;
+        line-height: 1;
+        margin-bottom: 15px;
+    }
+
+    .denied-card h1 {
+        font-size: 30px;
+        font-weight: 800;
+        margin-bottom: 15px;
+    }
+
+    .denied-description {
+        color: #64748b;
+        font-size: 15px;
+        line-height: 1.8;
+        margin-bottom: 25px;
+    }
+
+    .denied-information {
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        color: #9a3412;
+        padding: 16px;
+        border-radius: 12px;
+        font-size: 14px;
+        margin-bottom: 30px;
+    }
+
+    .denied-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .denied-actions form {
+        margin: 0;
+        display: flex;
+    }
+
+    .denied-primary,
+    .denied-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 13px 24px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .denied-primary {
+        background: linear-gradient(
+            135deg, #6366f1, #4338ca);
+        color: white;
+        border: 1px solid transparent;
+    }
+
+    .denied-primary:hover {
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(79,70,229,0.25);
+    }
+
+    .denied-secondary {
+        background: white;
+        color: #4f46e5;
+        border: 1px solid #c7d2fe;
+    }
+
+    .denied-secondary:hover {
+        background: #eef2ff;
+        color: #4338ca;
+    }
+
+    .denied-primary:focus-visible,
+    .denied-secondary:focus-visible {
+        outline: 3px solid #818cf8;
+        outline-offset: 4px;
+    }
+
+    .denied-footer {
+        margin-top: 30px;
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .session-note {
+        margin-top: 18px;
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    @@media (max-width: 576px) {
+
+        .denied-wrapper {
+            margin: 20px auto;
+        }
+
+        .denied-actions {
+            flex-direction: column;
+        }
+
+        .denied-actions form,
+        .denied-primary,
+        .denied-secondary {
+            width: 100%;
+        }
+
+        .denied-code {
+            font-size: 50px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+
+        .denied-primary,
+        .denied-secondary {
+            transition: none;
+        }
+
+        .denied-primary:hover {
+            transform: none;
+        }
+    }
+
+</style>
+
+<div class="container">
+
+    <div class="denied-wrapper">
+
+        <div class="denied-card">
+
+            <div class="denied-icon">
+                🔒
+            </div>
+
+            <div class="denied-code">
+                403
+            </div>
+
+            <h1>Access Denied</h1>
+
+            <p class="denied-description">
+
+                You do not have the required permissions
+                to access this page or perform this action.
+
+            </p>
+
+            <div class="denied-information">
+
+                🛡️ Certain CampusFind features are restricted
+                to authorized users and administrators.
+
+            </div>
+
+            <div class="denied-actions">
+
+                <!-- Return to Login -->
+
+                <form asp-controller="Account"
+                      asp-action="SwitchAccount"
+                      method="post">
+
+                    <button type="submit"
+                            class="denied-primary">
+
+                        Return to Login
+
+                    </button>
+
+                </form>
+
+                <!-- Browse Items -->
+
+                <a asp-controller="Items"
+                   asp-action="Index"
+                   class="denied-secondary">
+
+                    Browse Items
+
+                </a>
+
+            </div>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="session-note">
+
+                    Returning to Login will sign you out
+                    of your current account.
+
+                </div>
+            }
+
+            <div class="denied-footer">
+
+                If you believe you should have access,
+                please contact the CampusFind administrator.
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

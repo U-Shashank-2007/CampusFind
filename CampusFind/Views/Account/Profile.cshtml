@@ -1,0 +1,132 @@
+﻿@model CampusFind.ViewModels.ProfileViewModel
+
+@{
+    ViewData["Title"] = "My Profile";
+
+    var initials = string.Concat(Model.FullName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(n => char.ToUpperInvariant(n[0])));
+}
+
+<style>
+    .profile-page {
+        max-width: 950px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .profile-banner {
+        background: linear-gradient(135deg, #6366f1, #4338ca);
+        color: white;
+        border-radius: 22px;
+        padding: 35px;
+    }
+
+    .profile-avatar {
+        width: 85px;
+        height: 85px;
+        background: rgba(255,255,255,.2);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 30px;
+        font-weight: bold;
+    }
+
+    .profile-card {
+        border-radius: 22px;
+        background: white;
+        padding: 30px;
+        box-shadow: 0 8px 30px rgba(0,0,0,.06);
+    }
+
+    .form-control {
+        padding: 12px;
+        border-radius: 10px;
+    }
+</style>
+
+<div class="profile-page">
+
+    <div class="profile-banner mb-4">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+            <div class="profile-avatar">@initials</div>
+            <div>
+                <h2 class="fw-bold">@Model.FullName</h2>
+                <p>@Model.Department</p>
+                <span class="badge bg-light text-primary">
+                    @(User.IsInRole("Admin") ? "Administrator" : "Student")
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-card">
+
+        <h3 class="fw-bold">Personal Information</h3>
+        <p class="text-muted mb-4">Manage your CampusFind account.</p>
+
+        <form asp-action="Profile" method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Department" class="form-label"></label>
+                    <input asp-for="Department" class="form-control" />
+                    <span asp-validation-for="Department"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Email Address</label>
+                    <input value="@Model.Email"
+                           class="form-control bg-light" readonly />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Registration Number</label>
+                    <input value="@Model.RegistrationNumber"
+                           class="form-control bg-light" readonly />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Member Since</label>
+                    <input value="@Model.CreatedAt.ToString("dd MMM yyyy")"
+                           class="form-control bg-light" readonly />
+                </div>
+
+            </div>
+
+            <div class="alert alert-info mt-4">
+                Email and registration number are protected fields.
+            </div>
+
+            <div class="d-flex flex-wrap gap-3 mt-4">
+                <button type="submit" class="btn btn-primary px-4">
+                    Save Changes
+                </button>
+
+                <a asp-controller="Items" asp-action="MyReports"
+                   class="btn btn-outline-primary">My Reports</a>
+
+                <a asp-controller="Home" asp-action="Index"
+                   class="btn btn-outline-secondary">Back to Home</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

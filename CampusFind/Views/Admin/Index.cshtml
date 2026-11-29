@@ -1,0 +1,109 @@
+﻿@model CampusFind.ViewModels.AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="container py-5">
+
+    <div class="rounded-4 p-4 mb-4 text-white"
+         style="background:linear-gradient(135deg,#4338ca,#6366f1);">
+
+        <span class="badge bg-light text-primary">Administrator</span>
+        <h1 class="fw-bold mt-3">Admin Dashboard</h1>
+        <p class="mb-0">Monitor and manage the CampusFind platform.</p>
+
+    </div>
+
+    <div class="row g-3 mb-5">
+
+        @foreach (var stat in new[]
+        {
+            new { Name = "Registered Users", Value = Model.TotalUsers, Icon = "👥", Color = "primary" },
+            new { Name = "Total Reports", Value = Model.TotalItems, Icon = "📋", Color = "primary" },
+            new { Name = "Lost Items", Value = Model.LostItems, Icon = "🔍", Color = "danger" },
+            new { Name = "Found Items", Value = Model.FoundItems, Icon = "📦", Color = "success" },
+            new { Name = "Pending Reports", Value = Model.PendingItems, Icon = "⏳", Color = "warning" },
+            new { Name = "Resolved Reports", Value = Model.ResolvedItems, Icon = "✅", Color = "success" }
+        })
+        {
+            <div class="col-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                    <div class="fs-3">@stat.Icon</div>
+                    <div class="text-muted mt-2">@stat.Name</div>
+                    <h1 class="fw-bold text-@stat.Color">@stat.Value</h1>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    <h3 class="fw-bold mb-3">Quick Actions</h3>
+
+    <div class="row g-3 mb-5">
+
+        <div class="col-md-6">
+            <a asp-action="Reports" class="text-decoration-none">
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <h4>📋 Manage Reports</h4>
+                    <p class="text-muted mb-0">
+                        Review, verify and resolve reported items.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6">
+            <a asp-action="Users" class="text-decoration-none">
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <h4>👥 Registered Users</h4>
+                    <p class="text-muted mb-0">
+                        View registered CampusFind accounts.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+
+        <h3 class="fw-bold mb-4">Recent Reports</h3>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Item</th>
+                        <th>Reported By</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.RecentItems)
+                    {
+                        <tr>
+                            <td>@item.ItemName</td>
+                            <td>@(item.Owner?.FullName ?? "Legacy Report")</td>
+                            <td>@item.ItemType</td>
+                            <td>@item.Status</td>
+                            <td>
+                                <a asp-controller="Items"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,788 @@
+﻿@model CampusFind.Models.Item
+
+@{
+    ViewData["Title"] = "Edit Item";
+}
+
+<style>
+    .edit-container {
+        max-width: 750px;
+        margin: 40px auto;
+    }
+
+    .edit-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: clamp(20px, 5vw, 40px);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+        color: #1e293b;
+    }
+
+    .edit-heading {
+        text-align: center;
+        margin-bottom: 35px;
+    }
+
+        .edit-heading h2 {
+            font-weight: 800;
+        }
+
+    .edit-card .form-label {
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .edit-card .form-control,
+    .edit-card .form-select {
+        padding: 12px 15px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #f8fafc;
+        color: #1e293b;
+    }
+
+        .edit-card .form-control:focus,
+        .edit-card .form-select:focus {
+            background: white;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
+        }
+
+    .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+
+    .item-type-option {
+        display: block;
+        text-align: center;
+        padding: 20px;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        cursor: pointer;
+        height: 100%;
+        transition: all 0.2s ease;
+    }
+
+    #lostType:checked + label {
+        background: #fef2f2;
+        border-color: #ef4444;
+        color: #dc2626;
+    }
+
+    #foundType:checked + label {
+        background: #f0fdf4;
+        border-color: #22c55e;
+        color: #15803d;
+    }
+
+    .btn-check:focus-visible + label {
+        outline: 3px solid #6366f1;
+        outline-offset: 3px;
+    }
+
+    .current-image-panel {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+    }
+
+    .current-image,
+    .preview-image {
+        display: block;
+        width: 100%;
+        max-height: 320px;
+        object-fit: contain;
+        border-radius: 12px;
+        margin: 15px auto;
+    }
+
+    .upload-area {
+        border: 2px dashed #94a3b8;
+        border-radius: 16px;
+        background: #f8fafc;
+        padding: 30px 15px;
+        text-align: center;
+        transition: all 0.2s ease;
+    }
+
+        .upload-area.drag-over,
+        .upload-area:hover {
+            background: #eef2ff;
+            border-color: #6366f1;
+        }
+
+    .save-button {
+        width: 100%;
+        border: none;
+        border-radius: 12px;
+        padding: 15px;
+        color: white;
+        background: linear-gradient(135deg, #6366f1, #4338ca);
+        font-weight: 700;
+        transition: all 0.2s ease;
+    }
+
+        .save-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79,70,229,0.25);
+        }
+
+    .cancel-button {
+        display: block;
+        text-align: center;
+        padding: 12px;
+        margin-top: 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        text-decoration: none;
+        color: #475569;
+    }
+
+    .edit-card [hidden] {
+        display: none !important;
+    }
+</style>
+
+<div class="container">
+
+    <div class="edit-container">
+
+        <div class="edit-card">
+
+            <div class="edit-heading">
+
+                <div style="font-size:45px;">✏️</div>
+
+                <h2>Edit Item Report</h2>
+
+                <p class="text-muted">
+                    Update your existing lost or found item report.
+                </p>
+
+                <span class="badge bg-light text-dark">
+                    Report ID: #@Model.Id
+                </span>
+
+            </div>
+
+            <form asp-action="Edit"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  enctype="multipart/form-data"
+                  id="editForm">
+
+                <input type="hidden" asp-for="Id" />
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <h4 class="section-title">Item Details</h4>
+
+                <!-- Item Name -->
+
+                <div class="mb-4">
+
+                    <label asp-for="ItemName" class="form-label">
+                        Item Name *
+                    </label>
+
+                    <input asp-for="ItemName"
+                           class="form-control" />
+
+                    <span asp-validation-for="ItemName"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Description -->
+
+                <div class="mb-4">
+
+                    <label asp-for="Description" class="form-label">
+                        Description *
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Category -->
+
+                <div class="mb-4">
+
+                    <label asp-for="Category" class="form-label">
+                        Category *
+                    </label>
+
+                    <select asp-for="Category"
+                            class="form-select">
+
+                        <option value="">Select a category</option>
+
+                        @{
+                            var categories = new List<string>
+                            {
+                                "Electronics",
+                                "Documents",
+                                "Accessories",
+                                "Books",
+                                "Clothing",
+                                "Bags",
+                                "Keys",
+                                "Wallet",
+                                "Other"
+                            };
+
+                            if (!string.IsNullOrWhiteSpace(Model.Category)
+                                && !categories.Contains(Model.Category))
+                            {
+                                categories.Add(Model.Category);
+                            }
+                        }
+
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category">
+                                @category
+                            </option>
+                        }
+
+                    </select>
+
+                    <span asp-validation-for="Category"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Item Type -->
+
+                <div class="mb-4">
+
+                    <label class="form-label">Item Type *</label>
+
+                    <div class="row g-3">
+
+                        <div class="col-6">
+
+                            <input asp-for="ItemType"
+                                   type="radio"
+                                   value="Lost"
+                                   id="lostType"
+                                   class="btn-check" />
+
+                            <label for="lostType"
+                                   class="item-type-option">
+
+                                <div style="font-size:30px;">🔍</div>
+
+                                <strong>Lost Item</strong>
+
+                            </label>
+
+                        </div>
+
+                        <div class="col-6">
+
+                            <input asp-for="ItemType"
+                                   type="radio"
+                                   value="Found"
+                                   id="foundType"
+                                   class="btn-check" />
+
+                            <label for="foundType"
+                                   class="item-type-option">
+
+                                <div style="font-size:30px;">✓</div>
+
+                                <strong>Found Item</strong>
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <span asp-validation-for="ItemType"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Location -->
+
+                <div class="mb-4">
+
+                    <label asp-for="Location" class="form-label">
+                        Location *
+                    </label>
+
+                    <input asp-for="Location"
+                           class="form-control" />
+
+                    <span asp-validation-for="Location"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <!-- Incident Date -->
+
+                <div class="mb-4">
+
+                    <label asp-for="IncidentDate" class="form-label">
+                        Incident Date *
+                    </label>
+
+                    <input asp-for="IncidentDate"
+                           type="date"
+                           class="form-control"
+                           max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+
+                    <span asp-validation-for="IncidentDate"
+                          class="text-danger">
+                    </span>
+
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Existing Photograph -->
+
+                <h4 class="section-title">Item Photograph</h4>
+
+                <div class="current-image-panel mb-3"
+                     id="currentImagePanel">
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                    {
+                        <h6 class="fw-bold">Current Photograph</h6>
+
+                        <img src="@Url.Content(Model.ImagePath)"
+                             class="current-image"
+                             id="currentImage"
+                             alt="@Model.ItemName" />
+
+                        <p id="currentImageFallback"
+                           class="text-muted"
+                           hidden>
+                            Current photograph is unavailable.
+                        </p>
+
+                        <p class="small text-muted mb-0">
+                            This photograph will be retained unless
+                            you upload a replacement.
+                        </p>
+                    }
+                    else
+                    {
+                        <div style="font-size:45px;">📷</div>
+
+                        <h6>No photograph available</h6>
+
+                        <p class="text-muted mb-0">
+                            You can attach a photograph below.
+                        </p>
+                    }
+
+                </div>
+
+                <!-- Upload Replacement -->
+
+                <div class="upload-area" id="dropZone">
+
+                    <input type="file"
+                           name="imageFile"
+                           id="imageFile"
+                           accept=".jpg,.jpeg,.png,.webp"
+                           hidden />
+
+                    <div id="uploadContent">
+
+                        <div style="font-size:40px;">📤</div>
+
+                        <h5>Upload New Photograph</h5>
+
+                        <p class="text-muted">
+                            Drag and drop or browse your files.
+                        </p>
+
+                        <button type="button"
+                                id="chooseImage"
+                                class="btn btn-primary">
+
+                            Choose Photograph
+
+                        </button>
+
+                        <p class="small text-muted mt-3 mb-0">
+                            JPG, JPEG, PNG, WEBP | Maximum 5 MB
+                        </p>
+
+                    </div>
+
+                    <!-- Replacement Preview -->
+
+                    <div id="previewContainer" hidden>
+
+                        <h6 class="fw-bold">
+                            New Photograph Preview
+                        </h6>
+
+                        <img id="imagePreview"
+                             class="preview-image"
+                             alt="Replacement photograph preview" />
+
+                        <p id="fileInformation"
+                           class="small text-muted">
+                        </p>
+
+                        <div class="d-flex justify-content-center
+                            flex-wrap gap-2">
+
+                            <button type="button"
+                                    id="replaceImage"
+                                    class="btn btn-outline-primary btn-sm">
+
+                                Choose Another
+
+                            </button>
+
+                            <button type="button"
+                                    id="cancelReplacement"
+                                    class="btn btn-outline-danger btn-sm">
+
+                                Cancel Replacement
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div id="imageError"
+                     class="text-danger small mt-2"
+                     role="alert">
+                </div>
+
+                @Html.ValidationMessage(
+                    "imageFile",
+                    null,
+                    new { @class = "text-danger" })
+
+                <p class="small text-muted mt-3">
+                    ⓘ Your existing photograph will only be replaced
+                    after the updated report is saved successfully.
+                </p>
+
+                <hr class="my-4" />
+
+                <!-- Save Changes -->
+
+                <button type="submit" class="save-button">
+
+                    Save Changes
+
+                </button>
+
+                <a asp-action="Details"
+                   asp-route-id="@Model.Id"
+                   class="cancel-button">
+
+                    Cancel
+
+                </a>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        const imageInput =
+            document.getElementById("imageFile");
+
+        const dropZone =
+            document.getElementById("dropZone");
+
+        const imagePreview =
+            document.getElementById("imagePreview");
+
+        const previewContainer =
+            document.getElementById("previewContainer");
+
+        const uploadContent =
+            document.getElementById("uploadContent");
+
+        const currentImagePanel =
+            document.getElementById("currentImagePanel");
+
+        const imageError =
+            document.getElementById("imageError");
+
+        const fileInformation =
+            document.getElementById("fileInformation");
+
+        const currentImage =
+            document.getElementById("currentImage");
+
+        const maxFileSize = 5 * 1024 * 1024;
+
+        const allowedExtensions = [
+            "jpg", "jpeg", "png", "webp"
+        ];
+
+        let previewUrl = null;
+
+        // Existing photograph fallback
+
+        if (currentImage) {
+
+            function showFallback() {
+
+                currentImage.hidden = true;
+
+                document.getElementById(
+                    "currentImageFallback"
+                ).hidden = false;
+
+            }
+
+            currentImage.addEventListener(
+                "error", showFallback
+            );
+
+            if (currentImage.complete &&
+                currentImage.naturalWidth === 0) {
+
+                showFallback();
+
+            }
+        }
+
+        // Open file browser
+
+        document.getElementById("chooseImage")
+            .addEventListener("click", () => imageInput.click());
+
+        document.getElementById("replaceImage")
+            .addEventListener("click", () => imageInput.click());
+
+        // Cancel replacement
+
+        function clearReplacement() {
+
+            imageInput.value = "";
+
+            if (previewUrl) {
+
+                URL.revokeObjectURL(previewUrl);
+
+                previewUrl = null;
+
+            }
+
+            imagePreview.removeAttribute("src");
+
+            previewContainer.hidden = true;
+            uploadContent.hidden = false;
+            currentImagePanel.hidden = false;
+
+            fileInformation.textContent = "";
+
+        }
+
+        document.getElementById("cancelReplacement")
+            .addEventListener("click", function () {
+
+                clearReplacement();
+
+                imageError.textContent = "";
+
+            });
+
+        // Validate selected photograph
+
+        function validateImage(file) {
+
+            imageError.textContent = "";
+
+            const extension = file.name
+                .split(".")
+                .pop()
+                .toLowerCase();
+
+            if (!allowedExtensions.includes(extension)) {
+
+                clearReplacement();
+
+                imageError.textContent =
+                    "Only JPG, JPEG, PNG and WEBP images are allowed.";
+
+                return false;
+            }
+
+            if (file.size === 0) {
+
+                clearReplacement();
+
+                imageError.textContent =
+                    "The selected file is empty.";
+
+                return false;
+            }
+
+            if (file.size > maxFileSize) {
+
+                clearReplacement();
+
+                imageError.textContent =
+                    "Image size must not exceed 5 MB.";
+
+                return false;
+            }
+
+            return true;
+        }
+
+        // Display replacement preview
+
+        function showPreview(file) {
+
+            if (!validateImage(file)) {
+                return;
+            }
+
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+
+            previewUrl = URL.createObjectURL(file);
+
+            imagePreview.onerror = function () {
+
+                clearReplacement();
+
+                imageError.textContent =
+                    "Unable to display this photograph.";
+
+            };
+
+            imagePreview.src = previewUrl;
+
+            fileInformation.textContent =
+                file.name + " | " +
+                (file.size / 1024).toFixed(1) + " KB";
+
+            currentImagePanel.hidden = true;
+            uploadContent.hidden = true;
+            previewContainer.hidden = false;
+
+        }
+
+        imageInput.addEventListener("change", function () {
+
+            if (this.files.length > 0) {
+
+                showPreview(this.files[0]);
+
+            }
+
+        });
+
+        // Drag-and-drop functionality
+
+        dropZone.addEventListener("dragover", function (event) {
+
+            event.preventDefault();
+
+            dropZone.classList.add("drag-over");
+
+        });
+
+        dropZone.addEventListener("dragleave", function (event) {
+
+            event.preventDefault();
+
+            dropZone.classList.remove("drag-over");
+
+        });
+
+        dropZone.addEventListener("drop", function (event) {
+
+            event.preventDefault();
+
+            dropZone.classList.remove("drag-over");
+
+            const files = event.dataTransfer.files;
+
+            if (files.length === 0) {
+                return;
+            }
+
+            if (files.length > 1) {
+
+                imageError.textContent =
+                    "Please select only one photograph.";
+
+                return;
+            }
+
+            const file = files[0];
+
+            if (!validateImage(file)) {
+                return;
+            }
+
+            const dataTransfer = new DataTransfer();
+
+            dataTransfer.items.add(file);
+
+            imageInput.files = dataTransfer.files;
+
+            showPreview(file);
+
+        });
+
+        // Validate before submitting
+
+        document.getElementById("editForm")
+            .addEventListener("submit", function (event) {
+
+                if (imageInput.files.length > 0) {
+
+                    if (!validateImage(imageInput.files[0])) {
+
+                        event.preventDefault();
+
+                    }
+
+                }
+
+            });
+
+    </script>
+}
