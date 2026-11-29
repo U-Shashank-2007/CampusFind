@@ -20,8 +20,17 @@ var connectionString = builder.Configuration
     ?? throw new InvalidOperationException(
         "DefaultConnection was not found.");
 
+var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "SqlServer";
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+{
+    if (databaseProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+        options.UseNpgsql(connectionString);
+    else if (databaseProvider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+        options.UseSqlServer(connectionString);
+    else
+        throw new InvalidOperationException("Unsupported DatabaseProvider.");
+});
 
 // ==========================================
 // 3. ASP.NET CORE IDENTITY
@@ -163,21 +172,24 @@ using (var scope = app.Services.CreateScope())
             "Database connection successful.");
 
         logger.LogInformation(
-            "SQL Server: {Server}", connection.DataSource);
+            "Database server: {Server}", connection.DataSource);
 
         logger.LogInformation(
             "Database: {Database}", connection.Database);
 
-        // Check pending migrations
-
-        var pendingMigrations =
-            await context.Database.GetPendingMigrationsAsync();
-
-        if (pendingMigrations.Any())
+        // The existing migrations target SQL Server. On a fresh Render PostgreSQL
+        // demonstration database, initialize the provider-specific schema directly.
+        // For long-term production deployments, use dedicated PostgreSQL migrations.
+        if (context.Database.IsNpgsql())
         {
-            throw new InvalidOperationException(
-                "Pending database migrations detected. " +
-                "Run Update-Database before starting CampusFind.");
+            await context.Database.EnsureCreatedAsync();
+        }
+        else
+        {
+            var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
+            if (pendingMigrations.Any())
+                throw new InvalidOperationException(
+                    "Pending SQL Server migrations. Run Update-Database first.");
         }
 
         // Initialize application roles
