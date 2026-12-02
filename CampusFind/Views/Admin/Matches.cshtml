@@ -91,6 +91,7 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@match.Lost.Id" />
                                     <input type="hidden" name="status" value="Verified" />
+                                    <input type="hidden" name="returnUrl" value="@Url.Action("Matches", "Admin")" />
                                     <button type="submit" class="btn btn-sm btn-outline-success"
                                             onclick="return confirm('Have you checked this lost report before verifying it?')">
                                         ✓ Verify Lost Report
@@ -116,6 +117,7 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@match.Found.Id" />
                                     <input type="hidden" name="status" value="Verified" />
+                                    <input type="hidden" name="returnUrl" value="@Url.Action("Matches", "Admin")" />
                                     <button type="submit" class="btn btn-sm btn-outline-success"
                                             onclick="return confirm('Have you checked this found report before verifying it?')">
                                         ✓ Verify Found Report
