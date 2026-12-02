@@ -1,8 +1,9 @@
-﻿using CampusFind.Data;
+using CampusFind.Data;
 using CampusFind.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using System.Security.Claims;
 
 namespace CampusFind.Controllers
@@ -11,61 +12,76 @@ namespace CampusFind.Controllers
     public class ClaimsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly ILogger<ClaimsController> _logger;
 
-        public ClaimsController(ApplicationDbContext context)
+        public ClaimsController(ApplicationDbContext context, ILogger<ClaimsController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
-        private string? UserId =>
-            User.FindFirstValue(ClaimTypes.NameIdentifier);
+        private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            return View(await _context.ItemClaims
-                .AsNoTracking()
+            if (UserId == null) return Challenge();
+
+            var claims = await _context.ItemClaims.AsNoTracking()
                 .Include(c => c.Item)
                 .Where(c => c.ClaimantId == UserId)
                 .OrderByDescending(c => c.CreatedAt)
-                .ToListAsync());
+                .ToListAsync();
+
+            return View(claims);
         }
 
         [HttpGet]
         public async Task<IActionResult> Create(int itemId)
         {
-            var item = await _context.Items.FindAsync(itemId);
+            var item = await _context.Items.AsNoTracking()
+                .FirstOrDefaultAsync(i => i.Id == itemId);
 
             if (item == null) return NotFound();
 
-            if (!CanClaim(item)) return BadRequest(
-                "This item cannot be claimed.");
+            if (!CanClaim(item))
+            {
+                TempData["ClaimError"] = "This report is not available for ownership claims.";
+                return RedirectToAction("Details", "Items", new { id = itemId });
+            }
 
             if (await ClaimExists(itemId))
+            {
+                TempData["SuccessMessage"] = "You have already submitted a claim for this item.";
                 return RedirectToAction(nameof(Index));
+            }
 
             ViewBag.Item = item;
             return View(new ItemClaim { ItemId = itemId });
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-            int itemId, string evidence)
+        public async Task<IActionResult> Create(int itemId, string? evidence)
         {
-            var item = await _context.Items.FindAsync(itemId);
+            if (UserId == null) return Challenge();
 
+            var item = await _context.Items.FirstOrDefaultAsync(i => i.Id == itemId);
             if (item == null) return NotFound();
-            if (UserId == null) return Forbid();
-            if (!CanClaim(item)) return BadRequest();
+
+            if (!CanClaim(item))
+            {
+                ModelState.AddModelError("", "This item is no longer available for claims.");
+            }
 
             evidence = evidence?.Trim() ?? "";
-
             if (evidence.Length < 20 || evidence.Length > 1000)
+            {
                 ModelState.AddModelError("Evidence",
-                    "Provide evidence between 20 and 1000 characters.");
+                    "Evidence must contain between 20 and 1000 characters.");
+            }
 
             if (await ClaimExists(itemId))
-                ModelState.AddModelError("", "You already claimed this item.");
+                ModelState.AddModelError("", "You have already claimed this item.");
 
             var claim = new ItemClaim
             {
@@ -86,85 +102,154 @@ namespace CampusFind.Controllers
                 _context.ItemClaims.Add(claim);
                 await _context.SaveChangesAsync();
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException exception)
             {
-                ModelState.AddModelError("", "Unable to submit claim.");
+                _logger.LogWarning(exception, "Unable to create ownership claim for item {ItemId}", itemId);
+                ModelState.AddModelError("",
+                    "Unable to submit your claim. The item may already have a claim or is no longer available.");
                 ViewBag.Item = item;
                 return View(claim);
             }
 
-            TempData["SuccessMessage"] = "Claim submitted successfully!";
+            TempData["SuccessMessage"] = "Claim submitted! You can track its status under My Claims.";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet, Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Manage()
+        public async Task<IActionResult> Manage(string? status, string? search, int page = 1)
         {
-            return View(await _context.ItemClaims
-                .AsNoTracking()
-                .Include(c => c.Item)
-                .Include(c => c.Claimant)
-                .OrderByDescending(c => c.CreatedAt)
-                .ToListAsync());
-        }
+            const int pageSize = 12;
+            if (page < 1) page = 1;
 
-        [HttpPost, Authorize(Roles = "Admin")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Review(
-            int id, string status, string? remarks)
-        {
-            if (status != "Approved" && status != "Rejected")
-                return BadRequest();
+            string[] validStatuses = { "Pending", "Approved", "Rejected" };
+            if (!string.IsNullOrWhiteSpace(status) && !validStatuses.Contains(status))
+                status = null;
 
-            if (remarks?.Length > 500) return BadRequest();
+            search = search?.Trim();
+            if (search?.Length > 100) search = search[..100];
 
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync(
-                    System.Data.IsolationLevel.Serializable);
+            var all = _context.ItemClaims.AsNoTracking();
+            ViewBag.TotalClaims = await all.CountAsync();
+            ViewBag.PendingClaims = await all.CountAsync(c => c.Status == "Pending");
+            ViewBag.ApprovedClaims = await all.CountAsync(c => c.Status == "Approved");
+            ViewBag.RejectedClaims = await all.CountAsync(c => c.Status == "Rejected");
 
-            var claim = await _context.ItemClaims
-                .Include(c => c.Item)
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (claim == null) return NotFound();
-
-            if (claim.Status != "Pending")
-                return BadRequest("Claim already reviewed.");
-
-            if (status == "Approved")
+            var query = all.AsQueryable();
+            if (status != null) query = query.Where(c => c.Status == status);
+            if (!string.IsNullOrWhiteSpace(search))
             {
-                if (claim.Item == null ||
-                    claim.Item.ItemType != "Found" ||
-                    claim.Item.Status != "Verified")
-                    return BadRequest("Item unavailable for approval.");
-
-                if (await _context.ItemClaims.AnyAsync(c =>
-                    c.ItemId == claim.ItemId && c.Status == "Approved"))
-                    return BadRequest("Another claim is already approved.");
-
-                claim.Item.Status = "Claimed";
-
-                var others = await _context.ItemClaims
-                    .Where(c => c.ItemId == claim.ItemId &&
-                        c.Id != id && c.Status == "Pending")
-                    .ToListAsync();
-
-                foreach (var other in others)
-                {
-                    other.Status = "Rejected";
-                    other.AdminRemarks = "Another claim was approved.";
-                    other.ReviewedAt = DateTime.UtcNow;
-                }
+                var term = search.ToLower();
+                query = query.Where(c =>
+                    (c.Item != null && c.Item.ItemName.ToLower().Contains(term)) ||
+                    (c.Claimant != null &&
+                        (c.Claimant.FullName.ToLower().Contains(term) ||
+                         c.Claimant.RegistrationNumber.ToLower().Contains(term) ||
+                         (c.Claimant.Email != null && c.Claimant.Email.ToLower().Contains(term)))));
             }
 
-            claim.Status = status;
-            claim.AdminRemarks = remarks;
-            claim.ReviewedAt = DateTime.UtcNow;
+            int total = await query.CountAsync();
+            int pages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+            page = Math.Min(page, pages);
 
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
+            var claims = await query
+                .Include(c => c.Item)
+                .Include(c => c.Claimant)
+                .OrderBy(c => c.Status == "Pending" ? 0 : 1)
+                .ThenByDescending(c => c.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
 
-            TempData["SuccessMessage"] = "Claim reviewed successfully!";
+            ViewBag.FilterStatus = status ?? "";
+            ViewBag.SearchQuery = search ?? "";
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = pages;
+            ViewBag.FilteredCount = total;
+
+            return View(claims);
+        }
+
+        [HttpPost, Authorize(Roles = "Admin"), ValidateAntiForgeryToken]
+        public async Task<IActionResult> Review(int id, string status, string? remarks)
+        {
+            if (status != "Approved" && status != "Rejected")
+                return BadRequest("Invalid claim decision.");
+
+            remarks = remarks?.Trim();
+            if (remarks?.Length > 500)
+                return BadRequest("Remarks must be 500 characters or fewer.");
+
+            if (status == "Rejected" && string.IsNullOrWhiteSpace(remarks))
+            {
+                TempData["ClaimError"] = "Please provide a reason before rejecting a claim.";
+                return RedirectToAction(nameof(Manage));
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            try
+            {
+                var claim = await _context.ItemClaims
+                    .Include(c => c.Item)
+                    .FirstOrDefaultAsync(c => c.Id == id);
+
+                if (claim == null) return NotFound();
+
+                if (claim.Status != "Pending")
+                {
+                    TempData["ClaimError"] = "This claim has already been reviewed.";
+                    return RedirectToAction(nameof(Manage));
+                }
+
+                if (status == "Approved")
+                {
+                    if (claim.Item == null ||
+                        claim.Item.ItemType != "Found" ||
+                        claim.Item.Status != "Verified")
+                    {
+                        TempData["ClaimError"] = "The item is not available for approval.";
+                        return RedirectToAction(nameof(Manage));
+                    }
+
+                    if (await _context.ItemClaims.AnyAsync(c =>
+                        c.ItemId == claim.ItemId && c.Status == "Approved"))
+                    {
+                        TempData["ClaimError"] = "Another claim is already approved for this item.";
+                        return RedirectToAction(nameof(Manage));
+                    }
+
+                    claim.Item.Status = "Claimed";
+
+                    var competitors = await _context.ItemClaims
+                        .Where(c => c.ItemId == claim.ItemId &&
+                            c.Id != id && c.Status == "Pending")
+                        .ToListAsync();
+
+                    foreach (var other in competitors)
+                    {
+                        other.Status = "Rejected";
+                        other.AdminRemarks = "Another ownership claim was approved.";
+                        other.ReviewedAt = DateTime.UtcNow;
+                    }
+                }
+
+                claim.Status = status;
+                claim.AdminRemarks = remarks;
+                claim.ReviewedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                TempData["SuccessMessage"] =
+                    status == "Approved" ? "Claim approved. The item is now marked Claimed."
+                                         : "Claim rejected. The claimant can view your remarks.";
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogWarning(exception, "Claim review conflict for claim {ClaimId}", id);
+                TempData["ClaimError"] = "The claim could not be updated. Refresh and try again.";
+            }
+
             return RedirectToAction(nameof(Manage));
         }
 
