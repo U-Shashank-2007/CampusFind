@@ -16,6 +16,6 @@ public sealed class AdminMatchPair
     public int Score { get; init; }
     public string Explanation { get; init; } = "";
     public bool ReadyForReview => Lost.Status == "Verified" &&
-        Found.Status == "Verified" && !string.IsNullOrEmpty(Lost.OwnerId) &&
-        Lost.OwnerId != Found.OwnerId;
+        Found.Status == "Verified" && !string.IsNullOrWhiteSpace(Lost.OwnerId) &&
+        !string.IsNullOrWhiteSpace(Found.OwnerId) && Lost.OwnerId != Found.OwnerId;
 }
