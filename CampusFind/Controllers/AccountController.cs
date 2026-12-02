@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace CampusFind.Controllers
 {
@@ -14,25 +17,62 @@ namespace CampusFind.Controllers
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly ApplicationDbContext _context;
         private readonly ILogger<AccountController> _logger;
+        private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _environment;
 
         public AccountController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             ApplicationDbContext context,
-            ILogger<AccountController> logger)
+            ILogger<AccountController> logger,
+            IConfiguration configuration,
+            IWebHostEnvironment environment)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _context = context;
             _logger = logger;
+            _configuration = configuration;
+            _environment = environment;
+        }
+
+        // Administrator registration is enabled only for local development,
+        // with a strong private setup code and no existing administrators.
+        private async Task<bool> CanRegisterFirstAdminAsync()
+        {
+            var setupCode = _configuration["LocalAdminSignup:SetupCode"];
+            if (!_environment.IsDevelopment() || string.IsNullOrEmpty(setupCode) || setupCode.Length < 24)
+                return false;
+
+            var adminRoleId = await _context.Roles
+                .Where(r => r.NormalizedName == "ADMIN")
+                .Select(r => r.Id)
+                .FirstOrDefaultAsync();
+
+            return adminRoleId != null &&
+                !await _context.UserRoles.AnyAsync(ur => ur.RoleId == adminRoleId);
+        }
+
+        private static bool SetupCodeMatches(string? supplied, string configured)
+        {
+            if (string.IsNullOrEmpty(supplied)) return false;
+            var actual = SHA256.HashData(Encoding.UTF8.GetBytes(supplied));
+            var expected = SHA256.HashData(Encoding.UTF8.GetBytes(configured));
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+
+        private async Task PrepareRegisterViewAsync()
+        {
+            ViewBag.CanRegisterAdmin = await CanRegisterFirstAdminAsync();
         }
 
         [HttpGet, AllowAnonymous]
-        public IActionResult Register()
+        public async Task<IActionResult> Register()
         {
             if (User.Identity?.IsAuthenticated == true)
                 return RedirectToAction("Index", "Home");
 
+            await PrepareRegisterViewAsync();
             return View(new RegisterViewModel());
         }
 
@@ -42,20 +82,35 @@ namespace CampusFind.Controllers
             if (User.Identity?.IsAuthenticated == true)
                 return RedirectToAction("Index", "Home");
 
+            await PrepareRegisterViewAsync();
             if (!ModelState.IsValid) return View(model);
+
+            bool wantsAdmin = model.AccountType == "Admin";
+            if (wantsAdmin)
+            {
+                var privateCode = _configuration["LocalAdminSignup:SetupCode"];
+                if (ViewBag.CanRegisterAdmin != true ||
+                    string.IsNullOrEmpty(privateCode) ||
+                    !SetupCodeMatches(model.AdminSetupCode, privateCode))
+                {
+                    ModelState.AddModelError(nameof(model.AdminSetupCode),
+                        "Administrator registration is unavailable or the setup code is incorrect.");
+                    return View(model);
+                }
+            }
 
             var email = model.Email.Trim();
             var regNo = model.RegistrationNumber.Trim().ToUpperInvariant();
 
             if (await _userManager.FindByEmailAsync(email) != null)
             {
-                ModelState.AddModelError("Email", "Email already registered.");
+                ModelState.AddModelError(nameof(model.Email), "Email already registered.");
                 return View(model);
             }
 
             if (await _context.Users.AnyAsync(u => u.RegistrationNumber == regNo))
             {
-                ModelState.AddModelError("RegistrationNumber",
+                ModelState.AddModelError(nameof(model.RegistrationNumber),
                     "Registration number already exists.");
                 return View(model);
             }
@@ -70,28 +125,37 @@ namespace CampusFind.Controllers
                 CreatedAt = DateTime.UtcNow
             };
 
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+            // Serializable for the first-admin setup: concurrent attempts cannot
+            // both successfully pass the no-existing-admin check.
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                wantsAdmin ? IsolationLevel.Serializable : IsolationLevel.ReadCommitted);
 
             try
             {
-                var result = await _userManager.CreateAsync(user, model.Password);
+                if (wantsAdmin && !await CanRegisterFirstAdminAsync())
+                {
+                    await transaction.RollbackAsync();
+                    ModelState.AddModelError("", "An administrator already exists.");
+                    await PrepareRegisterViewAsync();
+                    return View(model);
+                }
 
+                var result = await _userManager.CreateAsync(user, model.Password);
                 if (!result.Succeeded)
                 {
                     await transaction.RollbackAsync();
                     foreach (var error in result.Errors)
                         ModelState.AddModelError("", error.Description);
-
                     return View(model);
                 }
 
-                var role = await _userManager.AddToRoleAsync(user, "Student");
+                var role = await _userManager.AddToRoleAsync(
+                    user, wantsAdmin ? "Admin" : "Student");
 
                 if (!role.Succeeded)
                 {
                     await transaction.RollbackAsync();
-                    ModelState.AddModelError("", "Unable to assign student role.");
+                    ModelState.AddModelError("", "Unable to assign the account role.");
                     return View(model);
                 }
 
@@ -104,10 +168,19 @@ namespace CampusFind.Controllers
                 ModelState.AddModelError("", "Registration failed. Try again.");
                 return View(model);
             }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Registration failed.");
+                ModelState.AddModelError("", "Unable to create account. Try again.");
+                return View(model);
+            }
 
             await _signInManager.SignInAsync(user, false);
-            TempData["SuccessMessage"] = "Account created successfully!";
-            return RedirectToAction("Index", "Home");
+            TempData["SuccessMessage"] = wantsAdmin
+                ? "Administrator account created successfully!"
+                : "Account created successfully!";
+            return RedirectToAction("Index", wantsAdmin ? "Admin" : "Home");
         }
 
         [HttpGet, AllowAnonymous]
