@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "My Claims";
     var claims = Model.ToList();
+    bool showHistory = ViewBag.ShowHistory == true;
+    int collectedCount = ViewBag.CollectedCount;
 }
 
 <div class="container py-5" style="max-width:1140px">
@@ -11,8 +13,25 @@
             <h1 class="fw-bold mb-1">📦 My Claims</h1>
             <p class="text-muted mb-0">Track ownership verification and recovery decisions.</p>
         </div>
-        <a asp-controller="Items" asp-action="Index" class="btn btn-primary">Browse Reported Items</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Items" asp-action="Index" class="btn btn-primary">Browse Reported Items</a>
+            @if (!showHistory)
+            {
+                <a asp-action="Index" asp-route-showHistory="true" class="btn btn-outline-secondary">
+                    Collection History (@collectedCount)
+                </a>
+            }
+            else
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Active Claims</a>
+            }
+        </div>
     </div>
+
+    @if (TempData["ClaimError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
 
     <div class="row g-3 mb-4">
         @foreach (var stat in new[]
@@ -37,7 +56,7 @@
         <div class="text-center bg-light rounded-4 p-5">
             <div class="display-5">📦</div>
             <h3 class="fw-bold mt-3">No claims yet</h3>
-            <p class="text-muted">Browse verified Found reports to submit evidence of ownership.</p>
+            <p class="text-muted">Browse verified Found reports to submit evidence of ownership. Completed collections are available in History.</p>
             <a asp-controller="Items" asp-action="Index" class="btn btn-primary">Explore Items</a>
         </div>
     }
@@ -48,13 +67,17 @@
             <button type="button" class="btn btn-outline-secondary claim-filter" data-filter="Pending" aria-pressed="false">Pending</button>
             <button type="button" class="btn btn-outline-secondary claim-filter" data-filter="Approved" aria-pressed="false">Approved</button>
             <button type="button" class="btn btn-outline-secondary claim-filter" data-filter="Rejected" aria-pressed="false">Rejected</button>
+            @if (showHistory)
+            {
+                <button type="button" class="btn btn-outline-secondary claim-filter" data-filter="Collected" aria-pressed="false">Collected</button>
+            }
         </div>
 
         <div id="noClaimMatches" class="alert alert-info" hidden>No claims match this status.</div>
         <div class="row g-4">
             @foreach (var claim in claims)
             {
-                string color = claim.Status == "Approved" ? "success"
+                string color = claim.Status == "Approved" || claim.Status == "Collected" ? "success"
                     : claim.Status == "Rejected" ? "danger" : "warning";
 
                 <div class="col-md-6 col-xl-4 claim-card" data-status="@claim.Status">
@@ -84,7 +107,30 @@
                             else if (claim.Status == "Approved")
                             {
                                 <div class="alert alert-success small">
-                                    Your claim is approved. Contact campus administration to arrange item collection.
+                                    <strong>Approved for collection!</strong>
+                                    Coordinate pickup with campus administration.
+                                    Confirm collection below only once the item is physically in your possession.
+                                </div>
+                                <form asp-controller="Claims" asp-action="ConfirmCollection" method="post" class="border rounded-3 p-3 mb-3">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@claim.Id" />
+                                    <div class="form-check mb-3">
+                                        <input type="checkbox" name="received" value="true" class="form-check-input"
+                                               id="received-@claim.Id" required />
+                                        <label for="received-@claim.Id" class="form-check-label small">
+                                            I have physically received my item from campus administration.
+                                        </label>
+                                    </div>
+                                    <button type="submit" class="btn btn-success w-100"
+                                            onclick="return confirm('Confirm that you have collected this item? It will move to your recovery history.')">
+                                        ✓ Confirm Collection &amp; Archive
+                                    </button>
+                                </form>
+                            }
+                            else if (claim.Status == "Collected")
+                            {
+                                <div class="alert alert-success small">
+                                    Collection complete. This record is preserved in your recovery history.
                                 </div>
                             }
                             else
