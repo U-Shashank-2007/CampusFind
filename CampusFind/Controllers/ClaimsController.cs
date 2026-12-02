@@ -23,17 +23,71 @@ namespace CampusFind.Controllers
         private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(bool showHistory = false)
         {
             if (UserId == null) return Challenge();
 
-            var claims = await _context.ItemClaims.AsNoTracking()
+            var query = _context.ItemClaims.AsNoTracking()
                 .Include(c => c.Item)
-                .Where(c => c.ClaimantId == UserId)
-                .OrderByDescending(c => c.CreatedAt)
-                .ToListAsync();
+                .Where(c => c.ClaimantId == UserId);
+            ViewBag.CollectedCount = await _context.ItemClaims.CountAsync(c =>
+                c.ClaimantId == UserId && c.Status == "Collected");
+            ViewBag.ShowHistory = showHistory;
+            if (!showHistory)
+                query = query.Where(c => c.Status != "Collected");
+            var claims = await query.OrderByDescending(c => c.CreatedAt).ToListAsync();
 
             return View(claims);
+        }
+
+        // Student confirms physical collection only after administrator approval.
+        // Keep the record for audit, but remove it from active student/admin lists.
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmCollection(int id, bool received)
+        {
+            if (UserId == null) return Challenge();
+            if (!received)
+            {
+                TempData["ClaimError"] = "Confirm that the physical item was received.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
+                await using var transaction = await _context.Database
+                    .BeginTransactionAsync(IsolationLevel.Serializable);
+
+                var claim = await _context.ItemClaims
+                    .Include(c => c.Item)
+                    .FirstOrDefaultAsync(c => c.Id == id && c.ClaimantId == UserId);
+
+                if (claim == null) return NotFound();
+                if (claim.Status != "Approved" || claim.Item == null ||
+                    claim.Item.Status != "Claimed")
+                {
+                    TempData["ClaimError"] =
+                        "Only approved, uncollected items can be confirmed as collected.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                claim.Status = "Collected";
+                claim.Item.Status = "Resolved";
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                _logger.LogInformation(
+                    "Claim {ClaimId} confirmed collected by claimant {ClaimantId}",
+                    id, UserId);
+                TempData["SuccessMessage"] =
+                    "Collection confirmed. This recovery is archived and available in Claim History.";
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogWarning(ex, "Unable to confirm collection for claim {ClaimId}", id);
+                TempData["ClaimError"] = "Collection confirmation failed; retry once.";
+            }
+
+            return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
@@ -121,7 +175,7 @@ namespace CampusFind.Controllers
             const int pageSize = 12;
             if (page < 1) page = 1;
 
-            string[] validStatuses = { "Pending", "Approved", "Rejected" };
+            string[] validStatuses = { "Pending", "Approved", "Rejected", "Collected" };
             if (!string.IsNullOrWhiteSpace(status) && !validStatuses.Contains(status))
                 status = null;
 
@@ -133,9 +187,13 @@ namespace CampusFind.Controllers
             ViewBag.PendingClaims = await all.CountAsync(c => c.Status == "Pending");
             ViewBag.ApprovedClaims = await all.CountAsync(c => c.Status == "Approved");
             ViewBag.RejectedClaims = await all.CountAsync(c => c.Status == "Rejected");
+            ViewBag.CollectedClaims = await all.CountAsync(c => c.Status == "Collected");
 
             var query = all.AsQueryable();
-            if (status != null) query = query.Where(c => c.Status == status);
+            // Active queue is the default. Historical collections remain accessible
+            // using the Collected status filter for audit.
+            if (status == null) query = query.Where(c => c.Status != "Collected");
+            else query = query.Where(c => c.Status == status);
             if (!string.IsNullOrWhiteSpace(search))
             {
                 var term = search.ToLower();
