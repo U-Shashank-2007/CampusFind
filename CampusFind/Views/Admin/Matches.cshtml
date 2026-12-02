@@ -1,0 +1,190 @@
+@model CampusFind.ViewModels.AdminMatchReviewViewModel
+@{
+    ViewData["Title"] = "Review Potential Matches";
+}
+<div class="container py-5" style="max-width:1240px">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill text-bg-primary mb-2">ADMINISTRATOR · RECOVERY CENTER</span>
+            <h1 class="fw-bold mb-1">🔎 Potential Lost &amp; Found Matches</h1>
+            <p class="text-muted mb-0">Compare reports, verify ownership and authorize item return.</p>
+        </div>
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-primary">← Dashboard</a>
+    </div>
+
+    @if (TempData["RecoveryError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+    <div class="alert alert-info rounded-4" role="note">
+        <strong>Match scores are suggestions, not proof of ownership.</strong>
+        Pending reports appear here for review, but both reports must be Verified before a return can be authorized.
+        Confirm identification and item-specific details outside this form before approving.
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="small text-muted">Potential matched pairs</div>
+                <div class="fs-2 fw-bold text-primary">@Model.Matches.Count</div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="small text-muted">Pending reports in scan</div>
+                <div class="fs-2 fw-bold text-warning">@Model.PendingReports</div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="small text-muted">Verified reports in scan</div>
+                <div class="fs-2 fw-bold text-success">@Model.VerifiedReports</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+        <label for="matchSearch" class="form-label fw-bold">Find a matching pair</label>
+        <input type="search" id="matchSearch" class="form-control"
+               placeholder="Search earbuds, location, report ID or category" />
+        <p class="text-muted small mb-0 mt-2">
+            Showing up to 80 strongest potential pairs from the 600 newest open reports.
+        </p>
+    </div>
+
+    @if (!Model.Matches.Any())
+    {
+        <div class="text-center p-5 bg-light rounded-4">
+            <div class="display-4">📦</div>
+            <h3>No potential matches found</h3>
+            <p class="text-muted">Check the report categories, descriptions and dates; potential pairs will appear as reports are added.</p>
+            <a asp-controller="Admin" asp-action="Reports" class="btn btn-primary">Manage Reports</a>
+        </div>
+    }
+
+    <div id="noMatchingPairs" class="alert alert-info" hidden>No pairs match the search.</div>
+
+    @foreach (var match in Model.Matches)
+    {
+        <article class="card border-0 shadow-sm rounded-4 mb-4 match-entry"
+                 data-search="@(match.Lost.ItemName + " " + match.Found.ItemName + " " + match.Lost.Location + " " + match.Found.Location + " " + match.Lost.Category + " " + match.Lost.Id + " " + match.Found.Id)">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex justify-content-between gap-2 align-items-center flex-wrap mb-3">
+                    <h2 class="h5 fw-bold mb-0">Possible recovery pair</h2>
+                    <span class="badge bg-primary fs-6">@match.Score% similarity</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="rounded-4 border p-3 h-100 bg-light">
+                            <span class="badge bg-danger mb-3">LOST · #@match.Lost.Id</span>
+                            <h3 class="h5 fw-bold">@match.Lost.ItemName</h3>
+                            <p class="small text-muted mb-1">@match.Lost.Category · @match.Lost.Location</p>
+                            <p class="small text-muted">Reported incident: @match.Lost.IncidentDate.ToString("dd MMM yyyy")</p>
+                            <p class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">@match.Lost.Description</p>
+                            <p class="small mb-2"><strong>Reported by:</strong> @match.Lost.Owner?.FullName</p>
+                            <p class="small mb-2"><strong>Status:</strong> @match.Lost.Status</p>
+                            <a asp-controller="Items" asp-action="Details"
+                               asp-route-id="@match.Lost.Id" class="btn btn-outline-primary btn-sm">View Lost Report</a>
+                            @if (match.Lost.Status == "Pending")
+                            {
+                                <form asp-controller="Admin" asp-action="UpdateStatus" method="post" class="mt-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@match.Lost.Id" />
+                                    <input type="hidden" name="status" value="Verified" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success"
+                                            onclick="return confirm('Have you checked this lost report before verifying it?')">
+                                        ✓ Verify Lost Report
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="rounded-4 border p-3 h-100 bg-light">
+                            <span class="badge bg-success mb-3">FOUND · #@match.Found.Id</span>
+                            <h3 class="h5 fw-bold">@match.Found.ItemName</h3>
+                            <p class="small text-muted mb-1">@match.Found.Category · @match.Found.Location</p>
+                            <p class="small text-muted">Reported incident: @match.Found.IncidentDate.ToString("dd MMM yyyy")</p>
+                            <p class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">@match.Found.Description</p>
+                            <p class="small mb-2"><strong>Reported by:</strong> @match.Found.Owner?.FullName</p>
+                            <p class="small mb-2"><strong>Status:</strong> @match.Found.Status</p>
+                            <a asp-controller="Items" asp-action="Details"
+                               asp-route-id="@match.Found.Id" class="btn btn-outline-primary btn-sm">View Found Report</a>
+                            @if (match.Found.Status == "Pending")
+                            {
+                                <form asp-controller="Admin" asp-action="UpdateStatus" method="post" class="mt-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@match.Found.Id" />
+                                    <input type="hidden" name="status" value="Verified" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success"
+                                            onclick="return confirm('Have you checked this found report before verifying it?')">
+                                        ✓ Verify Found Report
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <p class="small text-primary mt-3 mb-2">@match.Explanation</p>
+                @if (match.ReadyForReview)
+                {
+                    <form asp-controller="Admin" asp-action="AuthorizeReturn" method="post"
+                          class="border rounded-4 p-3 mt-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="lostId" value="@match.Lost.Id" />
+                        <input type="hidden" name="foundId" value="@match.Found.Id" />
+                        <h3 class="h6 fw-bold">Authorize return to the lost-report owner</h3>
+                        <p class="small text-muted">
+                            Confirm that the person reporting Lost #@match.Lost.Id has independently demonstrated ownership.
+                            Authorization marks Found #@match.Found.Id as Claimed; physical handover should be documented separately.
+                        </p>
+                        <label class="form-label fw-semibold" for="notes-@match.Lost.Id-@match.Found.Id">
+                            Evidence verification notes (20–350 characters)
+                        </label>
+                        <textarea id="notes-@match.Lost.Id-@match.Found.Id" name="verificationNotes"
+                                  class="form-control" rows="3" minlength="20" maxlength="350" required
+                                  placeholder="Record specific proof and how identity/ownership was verified, without sensitive ID numbers."></textarea>
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" value="true"
+                                   id="confirm-@match.Lost.Id-@match.Found.Id"
+                                   name="identityConfirmed" required />
+                            <label class="form-check-label" for="confirm-@match.Lost.Id-@match.Found.Id">
+                                I verified this claimant's identity and ownership evidence independently.
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-success mt-3"
+                                onclick="return confirm('Authorize this return to the Lost report owner? This also rejects competing pending claims.')">
+                            🛡️ Authorize Return
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-warning mb-0 mt-3">
+                        Verify both reports and ensure they have distinct, registered reporters before authorizing return.
+                    </div>
+                }
+            </div>
+        </article>
+    }
+</div>
+@section Scripts {
+    <script>
+        const search = document.getElementById("matchSearch");
+        const entries = document.querySelectorAll(".match-entry");
+        const empty = document.getElementById("noMatchingPairs");
+        if (search) {
+            search.addEventListener("input", () => {
+                const term = search.value.trim().toLowerCase();
+                let visible = 0;
+                entries.forEach(entry => {
+                    const matches = (entry.dataset.search || "").toLowerCase().includes(term);
+                    entry.hidden = !matches;
+                    if (matches) visible++;
+                });
+                if (empty) empty.hidden = visible !== 0;
+            });
+        }
+    </script>
+}
