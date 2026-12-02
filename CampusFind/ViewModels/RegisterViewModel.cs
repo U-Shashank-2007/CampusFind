@@ -4,6 +4,15 @@ namespace CampusFind.ViewModels
 {
     public class RegisterViewModel
     {
+        [Required]
+        [RegularExpression("Student|Admin", ErrorMessage = "Select a valid account type.")]
+        [Display(Name = "Account Type")]
+        public string AccountType { get; set; } = "Student";
+
+        [DataType(DataType.Password)]
+        [Display(Name = "Administrator Setup Code")]
+        public string? AdminSetupCode { get; set; }
+
         [Required(ErrorMessage = "Full name is required.")]
         [StringLength(100)]
         [Display(Name = "Full Name")]

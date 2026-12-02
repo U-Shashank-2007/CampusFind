@@ -166,6 +166,39 @@
                      class="text-danger mb-3">
                 </div>
 
+                @if (ViewBag.CanRegisterAdmin == true)
+                {
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Create account as</label>
+                        <div class="row g-2">
+                            <div class="col-sm-6">
+                                <label class="d-flex align-items-center gap-2 p-3 border rounded-3 h-100">
+                                    <input asp-for="AccountType" type="radio" value="Student" class="form-check-input mt-0" checked="@(Model.AccountType != "Admin")" />
+                                    <span>🎓 Student</span>
+                                </label>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="d-flex align-items-center gap-2 p-3 border rounded-3 h-100">
+                                    <input asp-for="AccountType" type="radio" value="Admin" class="form-check-input mt-0" checked="@(Model.AccountType == "Admin")" />
+                                    <span>🛡️ Administrator</span>
+                                </label>
+                            </div>
+                        </div>
+                        <span asp-validation-for="AccountType" class="text-danger small"></span>
+                        <div id="adminSetupPanel" class="alert alert-warning mt-3" hidden>
+                            <strong>Local first-administrator setup only.</strong>
+                            <p class="small mb-2">Requires your private setup code. This option is disabled once an administrator exists.</p>
+                            <label asp-for="AdminSetupCode" class="form-label"></label>
+                            <input asp-for="AdminSetupCode" class="form-control" type="password" autocomplete="off" placeholder="Enter private administrator setup code" />
+                            <span asp-validation-for="AdminSetupCode" class="text-danger small"></span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <input asp-for="AccountType" type="hidden" value="Student" />
+                }
+
                 <!-- Full Name -->
 
                 <div class="mb-3">
@@ -382,6 +415,23 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+
+        const accountOptions = document.querySelectorAll('input[name="AccountType"]');
+        const adminSetupPanel = document.getElementById("adminSetupPanel");
+        const adminSetupCode = document.getElementById("AdminSetupCode");
+
+        function updateAccountType() {
+            if (!adminSetupPanel) return;
+            const selectedAdmin = document.querySelector('input[name="AccountType"]:checked')?.value === "Admin";
+            adminSetupPanel.hidden = !selectedAdmin;
+            if (adminSetupCode) {
+                adminSetupCode.required = selectedAdmin;
+                if (!selectedAdmin) adminSetupCode.value = "";
+            }
+        }
+
+        accountOptions.forEach(option => option.addEventListener("change", updateAccountType));
+        updateAccountType();
 
         const password =
             document.getElementById("Password");

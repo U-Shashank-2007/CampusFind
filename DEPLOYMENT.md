@@ -46,3 +46,26 @@ New users always register with the Student role. To provision the **first** admi
 4. **Remove both bootstrap environment variables after success**, and redeploy/restart. Sign out and sign back in to refresh the authorization cookie.
 
 This mechanism operates only while **no** user has the Admin role. It cannot be triggered through public account registration or profile editing. No administrator password or automatic privileged registration is in source control. It is intended for initial setup, **not** a general administrator-management interface. For production, additionally enforce verified institutional emails and a documented admin approval process.
+
+## Local Visual Studio: create the first administrator from Register
+
+This optional development-only workflow provides **Student** and **Administrator** choices on the regular Register page. The Administrator choice appears only while **no Admin account exists** in your current local database and you have set a sufficiently long private setup code. Admin is never a freely selectable public role on deployed environments.
+
+From the solution directory, enable .NET user secrets (if not already enabled) and configure a **unique code of at least 24 characters**:
+
+```powershell
+dotnet user-secrets init --project CampusFind/CampusFind.csproj
+dotnet user-secrets set "LocalAdminSignup:SetupCode" "REPLACE_WITH_YOUR_OWN_RANDOM_24_PLUS_CHARACTER_CODE" --project CampusFind/CampusFind.csproj
+```
+
+Replace the placeholder with a high-entropy code created privately on your machine; never check the code into appsettings.json, source code, GitHub, or screenshots. Start CampusFind using the **Development** environment and make sure SQL Server is running with the existing EF Core migrations applied.
+
+Open `https://localhost:<your-port>/Account/Register`, select **Administrator**, provide the setup code and usual registration details, and submit. The server verifies the code and that no Admin exists before granting the role; normal Student registration remains available. Upon success, you'll be signed in and redirected to the Admin Dashboard.
+
+Remove the code afterwards:
+
+```powershell
+dotnet user-secrets remove "LocalAdminSignup:SetupCode" --project CampusFind/CampusFind.csproj
+```
+
+The administrator role remains assigned in the local database. If you already have an administrator, the choice does not appear—use the existing administrator account; the one-time bootstrap cannot create additional admins. Production role assignment must use a restricted administrator-management workflow, not public registration.
