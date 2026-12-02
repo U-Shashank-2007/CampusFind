@@ -1,116 +1,221 @@
-﻿@model IEnumerable<CampusFind.Models.ItemClaim>
-
+@model IEnumerable<CampusFind.Models.ItemClaim>
 @{
     ViewData["Title"] = "Manage Claims";
+    var claims = Model.ToList();
+    string filter = ViewBag.FilterStatus as string ?? "";
+    string search = ViewBag.SearchQuery as string ?? "";
+    int page = ViewBag.CurrentPage;
+    int totalPages = ViewBag.TotalPages;
+    int results = ViewBag.FilteredCount;
 }
 
-<div class="container py-5">
+<div class="container py-5" style="max-width:1180px">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-4">
+        <div>
+            <span class="badge rounded-pill text-bg-light border mb-2">ADMINISTRATOR WORKSPACE</span>
+            <h1 class="fw-bold mb-1">🛡️ Manage Ownership Claims</h1>
+            <p class="text-muted mb-0">Review evidence, verify ownership and monitor recovery decisions.</p>
+        </div>
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-primary">← Admin Dashboard</a>
+    </div>
 
-    <h1 class="fw-bold">🛡️ Manage Claims</h1>
-    <p class="text-muted">Review ownership evidence and recovery requests.</p>
-
-    <a asp-controller="Admin" asp-action="Index"
-       class="btn btn-outline-primary mb-4">
-        Back to Dashboard
-    </a>
-
-    @if (!Model.Any())
+    @if (TempData["ClaimError"] is string error)
     {
-        <div class="alert alert-info">No claims submitted yet.</div>
+        <div class="alert alert-danger" role="alert">@error</div>
     }
 
-    @foreach (var claim in Model)
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a asp-action="Manage" class="text-decoration-none">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 h-100">
+                    <span class="text-muted">All Claims</span>
+                    <span class="fs-2 fw-bold text-dark">@ViewBag.TotalClaims</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a asp-action="Manage" asp-route-status="Pending" class="text-decoration-none">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 h-100">
+                    <span class="text-muted">Pending Review</span>
+                    <span class="fs-2 fw-bold text-warning">@ViewBag.PendingClaims</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a asp-action="Manage" asp-route-status="Approved" class="text-decoration-none">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 h-100">
+                    <span class="text-muted">Approved</span>
+                    <span class="fs-2 fw-bold text-success">@ViewBag.ApprovedClaims</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a asp-action="Manage" asp-route-status="Rejected" class="text-decoration-none">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 h-100">
+                    <span class="text-muted">Rejected</span>
+                    <span class="fs-2 fw-bold text-danger">@ViewBag.RejectedClaims</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <form asp-controller="Claims" asp-action="Manage" method="get"
+          class="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-7">
+                <label for="search" class="form-label fw-semibold">Search claims</label>
+                <input id="search" name="search" value="@search" type="search"
+                       maxlength="100" class="form-control"
+                       placeholder="Item name, claimant, email or registration number" />
+            </div>
+            <div class="col-md-3">
+                <label for="status" class="form-label fw-semibold">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="" selected="@(filter == "")">All statuses</option>
+                    <option value="Pending" selected="@(filter == "Pending")">Pending</option>
+                    <option value="Approved" selected="@(filter == "Approved")">Approved</option>
+                    <option value="Rejected" selected="@(filter == "Rejected")">Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-primary">Apply Filters</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <p class="text-muted small mb-0">Showing @claims.Count of @results matching claims</p>
+        @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(filter))
+        {
+            <a asp-action="Manage" class="btn btn-sm btn-outline-secondary">Clear filters</a>
+        }
+    </div>
+
+    @if (claims.Count == 0)
     {
-        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
-
-            <div class="d-flex justify-content-between flex-wrap">
-                <h4 class="fw-bold">@claim.Item?.ItemName</h4>
-                <span class="badge bg-secondary align-self-start">
-                    @claim.Status
-                </span>
-            </div>
-
-            <div class="row g-3 mt-2">
-
-                <div class="col-md-6">
-                    <strong>Claimant</strong>
-                    <p>@claim.Claimant?.FullName</p>
-
-                    <strong>Registration Number</strong>
-                    <p>@claim.Claimant?.RegistrationNumber</p>
-
-                    <strong>Email</strong>
-                    <p>@claim.Claimant?.Email</p>
-                </div>
-
-                <div class="col-md-6">
-                    <strong>Item Location</strong>
-                    <p>@claim.Item?.Location</p>
-
-                    <strong>Submitted On</strong>
-                    <p>@claim.CreatedAt.ToString("dd MMM yyyy")</p>
-
-                    <a asp-controller="Items" asp-action="Details"
-                       asp-route-id="@claim.ItemId"
-                       class="btn btn-sm btn-outline-primary">
-                        View Item
-                    </a>
-                </div>
-
-            </div>
-
-            <div class="bg-light rounded-3 p-3 my-3">
-                <strong>Ownership Evidence</strong>
-                <p class="mb-0" style="overflow-wrap:anywhere;white-space:pre-wrap;">@claim.Evidence</p>
-            </div>
-
-            @if (claim.Status == "Pending")
-            {
-                <form asp-action="Review" method="post">
-
-                    <input type="hidden" name="id" value="@claim.Id" />
-
-                    <label class="form-label fw-bold">
-                        Administrator Remarks
-                    </label>
-
-                    <textarea name="remarks"
-                              class="form-control mb-3"
-                              rows="3"
-                              maxlength="500"
-                              placeholder="Enter your review remarks..."></textarea>
-
-                    <div class="d-flex gap-3">
-
-                        <button type="submit"
-                                name="status"
-                                value="Approved"
-                                class="btn btn-success"
-                                onclick="return confirm('Approve this claim?');">
-                            Approve Claim
-                        </button>
-
-                        <button type="submit"
-                                name="status"
-                                value="Rejected"
-                                class="btn btn-danger"
-                                onclick="return confirm('Reject this claim?');">
-                            Reject Claim
-                        </button>
-
-                    </div>
-
-                </form>
-            }
-            else
-            {
-                <div class="alert alert-secondary mb-0">
-                    <strong>Review Completed</strong>
-                    <p class="mb-0">@claim.AdminRemarks</p>
-                </div>
-            }
-
+        <div class="bg-light rounded-4 text-center p-5">
+            <div class="display-5">📦</div>
+            <h3 class="fw-bold mt-3">No matching claims</h3>
+            <p class="text-muted">Claims will appear here once students submit ownership evidence.</p>
+            <a asp-action="Manage" class="btn btn-outline-primary">View All Claims</a>
         </div>
     }
 
+    @foreach (var claim in claims)
+    {
+        string badge = claim.Status == "Approved" ? "success"
+            : claim.Status == "Rejected" ? "danger" : "warning";
+
+        <article class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <h3 class="h5 fw-bold mb-1">@claim.Item?.ItemName</h3>
+                        <div class="text-muted small">
+                            Claim #@claim.Id · Submitted @claim.CreatedAt.ToString("dd MMM yyyy")
+                        </div>
+                    </div>
+                    <span class="badge text-bg-@badge px-3 py-2">@claim.Status</span>
+                </div>
+                <hr />
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold mb-1">CLAIMANT</div>
+                        <div class="fw-bold">@claim.Claimant?.FullName</div>
+                        <div class="small text-muted">@claim.Claimant?.RegistrationNumber</div>
+                        <div class="small" style="overflow-wrap:anywhere">@claim.Claimant?.Email</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold mb-1">REPORTED ITEM</div>
+                        <div>@claim.Item?.Category · @claim.Item?.ItemType</div>
+                        <div class="small text-muted">📍 @claim.Item?.Location</div>
+                        <div class="small text-muted">Current item status: @claim.Item?.Status</div>
+                        <a asp-controller="Items" asp-action="Details"
+                           asp-route-id="@claim.ItemId" class="btn btn-sm btn-outline-primary mt-2">
+                            View Item
+                        </a>
+                    </div>
+                </div>
+                <div class="bg-light border rounded-3 p-3 mt-3">
+                    <div class="fw-bold mb-2">Ownership evidence</div>
+                    <p class="mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere">@claim.Evidence</p>
+                </div>
+
+                @if (claim.Status == "Pending")
+                {
+                    @if (claim.Item?.Status != "Verified")
+                    {
+                        <div class="alert alert-warning mt-3 mb-0" role="alert">
+                            This item is not Verified. Approval will be blocked until its status is restored.
+                        </div>
+                    }
+                    <form asp-controller="Claims" asp-action="Review" method="post" class="mt-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@claim.Id" />
+                        <label class="form-label fw-semibold" for="remarks-@claim.Id">
+                            Administrator remarks
+                        </label>
+                        <textarea id="remarks-@claim.Id" name="remarks" rows="3"
+                                  maxlength="500" class="form-control"
+                                  placeholder="Give a reason when rejecting; optional when approving."></textarea>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button type="submit" name="status" value="Approved"
+                                    class="btn btn-success"
+                                    disabled="@(claim.Item?.Status != "Verified")"
+                                    onclick="return confirm('Approve this claim and reject competing pending claims?');">
+                                ✓ Approve
+                            </button>
+                            <button type="submit" name="status" value="Rejected"
+                                    class="btn btn-outline-danger"
+                                    onclick="return confirm('Reject this ownership claim?');">
+                                ✕ Reject
+                            </button>
+                        </div>
+                        <small class="d-block text-muted mt-2">
+                            Rejecting requires a reason. Approving marks this item Claimed and closes competing pending claims.
+                        </small>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-light border mt-3 mb-0">
+                        <strong>Review complete</strong>
+                        @if (claim.ReviewedAt.HasValue)
+                        {
+                            <span class="text-muted small"> · @claim.ReviewedAt.Value.ToString("dd MMM yyyy")</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(claim.AdminRemarks))
+                        {
+                            <p class="mb-0 mt-2" style="white-space:pre-wrap;overflow-wrap:anywhere">
+                                @claim.AdminRemarks
+                            </p>
+                        }
+                    </div>
+                }
+            </div>
+        </article>
+    }
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="Claim results pages">
+            <ul class="pagination justify-content-center flex-wrap mt-4">
+                <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Manage" asp-route-page="@(page - 1)"
+                       asp-route-status="@filter" asp-route-search="@search">Previous</a>
+                </li>
+                @for (int i = Math.Max(1, page - 2); i <= Math.Min(totalPages, page + 2); i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")">
+                        <a class="page-link" asp-action="Manage" asp-route-page="@i"
+                           asp-route-status="@filter" asp-route-search="@search">@i</a>
+                    </li>
+                }
+                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Manage" asp-route-page="@(page + 1)"
+                       asp-route-status="@filter" asp-route-search="@search">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
 </div>
