@@ -11,6 +11,17 @@
         </div>
         <a asp-controller="Items" asp-action="MyReports" class="btn btn-outline-secondary">Back to My Reports</a>
     </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <a asp-controller="Admin" asp-action="Matches" class="btn btn-success">
+                🛡️ Open Admin Recovery Center
+            </a>
+            <a asp-controller="Admin" asp-action="Reports" class="btn btn-outline-secondary">
+                Manage Report Verification
+            </a>
+        </div>
+    }
     <div class="alert alert-info rounded-4">
         Scores are rule-based estimates, not identity verification or proof of ownership. Matching uses category, item name, description, location, and incident dates.
     </div>
