@@ -191,10 +191,11 @@ namespace CampusFind.Controllers
                     string.IsNullOrWhiteSpace(found.OwnerId) ||
                     lost.OwnerId == found.OwnerId ||
                     !string.Equals(lost.Category.Trim(), found.Category.Trim(),
-                        StringComparison.OrdinalIgnoreCase))
+                        StringComparison.OrdinalIgnoreCase) ||
+                    ItemMatcher.Compare(lost, found) == null)
                 {
                     TempData["RecoveryError"] =
-                        "Both reports must be Verified, in the same category, and have distinct reporters.";
+                        "Both reports must be Verified, plausibly matched, and have distinct reporters.";
                     return RedirectToAction(nameof(Matches));
                 }
 
