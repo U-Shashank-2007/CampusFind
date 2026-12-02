@@ -154,6 +154,7 @@ namespace CampusFind.Controllers
                 if (lost.ItemType != "Lost" || found.ItemType != "Found" ||
                     lost.Status != "Verified" || found.Status != "Verified" ||
                     string.IsNullOrWhiteSpace(lost.OwnerId) ||
+                    string.IsNullOrWhiteSpace(found.OwnerId) ||
                     lost.OwnerId == found.OwnerId ||
                     !string.Equals(lost.Category.Trim(), found.Category.Trim(),
                         StringComparison.OrdinalIgnoreCase))
