@@ -47,6 +47,7 @@ namespace CampusFind.Controllers
         {
             var items = _context.Items
                 .AsNoTracking()
+                .Where(i => i.Status != "Resolved")
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -99,6 +100,7 @@ namespace CampusFind.Controllers
                 .ToListAsync();
 
             ViewBag.Statuses = await _context.Items
+                .Where(i => i.Status != "Resolved")
                 .Select(i => i.Status)
                 .Distinct()
                 .OrderBy(s => s)
@@ -109,6 +111,27 @@ namespace CampusFind.Controllers
             ViewBag.ResultCount = result.Count;
 
             return View(result);
+        }
+
+        // Reports belonging to the currently signed-in user.
+        [HttpGet]
+        [Authorize(Roles = "Student,Admin")]
+        public async Task<IActionResult> MyReports(bool includeResolved = false)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId)) return Challenge();
+
+            var query = _context.Items.AsNoTracking()
+                .Where(i => i.OwnerId == userId);
+            if (!includeResolved)
+                query = query.Where(i => i.Status != "Resolved");
+
+            ViewBag.IncludeResolved = includeResolved;
+            ViewBag.ResolvedCount = await _context.Items.CountAsync(i =>
+                i.OwnerId == userId && i.Status == "Resolved");
+
+            var reports = await query.OrderByDescending(i => i.CreatedAt).ToListAsync();
+            return View(reports);
         }
 
         // ==========================================
