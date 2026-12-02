@@ -19,6 +19,9 @@ namespace CampusFind.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
+            ViewBag.PendingClaims = await _context.ItemClaims
+                .CountAsync(c => c.Status == "Pending");
+
             var model = new AdminDashboardViewModel
             {
                 TotalUsers = await _context.Users.CountAsync(),
