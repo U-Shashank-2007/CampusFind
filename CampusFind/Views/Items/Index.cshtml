@@ -735,7 +735,8 @@
 
                                     <div class="card-actions">
 
-                                        @if (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId))
+                                        @if ((item.Status != "Claimed" && item.Status != "Resolved") &&
+                                            (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId)))
                                         {
                                             <a asp-action="Edit"
                                            asp-route-id="@item.Id"
@@ -887,7 +888,8 @@
 
                                             </a>
 
-                                            @if (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId))
+                                            @if ((item.Status != "Claimed" && item.Status != "Resolved") &&
+                                            (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId)))
                                         {
                                             <a asp-action="Edit"
                                                asp-route-id="@item.Id"
