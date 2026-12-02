@@ -128,6 +128,15 @@ namespace CampusFind.Controllers
                 return NotFound();
             }
 
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId != null && item.ItemType == "Found")
+            {
+                ViewBag.MyClaimStatus = await _context.ItemClaims.AsNoTracking()
+                    .Where(c => c.ItemId == id && c.ClaimantId == userId)
+                    .Select(c => c.Status)
+                    .FirstOrDefaultAsync();
+            }
+
             return View(item);
         }
 
