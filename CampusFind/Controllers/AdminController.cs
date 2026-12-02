@@ -241,7 +241,7 @@ namespace CampusFind.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateStatus(int id, string status)
+        public async Task<IActionResult> UpdateStatus(int id, string status, string? returnUrl = null)
         {
             string[] allowed = { "Pending", "Verified", "Resolved", "Rejected" };
 
@@ -266,6 +266,8 @@ namespace CampusFind.Controllers
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "Report status updated.";
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+                return LocalRedirect(returnUrl);
             return RedirectToAction(nameof(Reports));
         }
     }
