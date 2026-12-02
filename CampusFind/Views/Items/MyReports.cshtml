@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "My Reports";
     var reports = Model.ToList();
+    bool history = ViewBag.IncludeResolved == true;
+    int archived = ViewBag.ResolvedCount;
 }
 
 <div class="container py-5">
@@ -15,9 +17,18 @@
             <p class="text-muted">Manage your lost and found reports.</p>
         </div>
 
-        <a asp-action="Create" class="btn btn-primary">
-            + Report New Item
-        </a>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="Create" class="btn btn-primary">+ Report New Item</a>
+            @if (!history)
+            {
+                <a asp-action="MyReports" asp-route-includeResolved="true"
+                   class="btn btn-outline-secondary">View Archive (@archived)</a>
+            }
+            else
+            {
+                <a asp-action="MyReports" class="btn btn-outline-secondary">Active Reports</a>
+            }
+        </div>
     </div>
 
     <div class="row g-3 mb-4">
@@ -43,7 +54,7 @@
         <div class="text-center bg-light rounded-4 p-5">
             <h1>📦</h1>
             <h3>No reports yet</h3>
-            <p class="text-muted">Your reported items will appear here.</p>
+            <p class="text-muted">Active reports will appear here. Completed reports are preserved in the Archive.</p>
             <a asp-action="Create" class="btn btn-primary">
                 Create First Report
             </a>
@@ -94,12 +105,21 @@
                                 <a asp-action="Details" asp-route-id="@item.Id"
                                    class="btn btn-outline-primary flex-fill">View</a>
 
-                                <a asp-action="Edit" asp-route-id="@item.Id"
-                                   class="btn btn-outline-secondary flex-fill">Edit</a>
-
-                                <a asp-controller="Matches" asp-action="Index" asp-route-id="@item.Id" class="btn btn-outline-primary flex-fill">Find Matches</a>
-                                <a asp-action="Delete" asp-route-id="@item.Id"
-                                   class="btn btn-outline-danger flex-fill">Delete</a>
+                                @if (item.Status != "Resolved" && item.Status != "Claimed")
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.Id"
+                                       class="btn btn-outline-secondary flex-fill">Edit</a>
+                                }
+                                @if (item.Status == "Pending" || item.Status == "Verified")
+                                {
+                                    <a asp-controller="Matches" asp-action="Index" asp-route-id="@item.Id"
+                                       class="btn btn-outline-primary flex-fill">Find Matches</a>
+                                }
+                                @if (item.Status != "Resolved" && item.Status != "Claimed")
+                                {
+                                    <a asp-action="Delete" asp-route-id="@item.Id"
+                                       class="btn btn-outline-danger flex-fill">Delete</a>
+                                }
                             </div>
 
                         </div>
