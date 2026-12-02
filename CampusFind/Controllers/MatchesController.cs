@@ -24,12 +24,14 @@ public class MatchesController : Controller
         if (report.ItemType != "Lost" && report.ItemType != "Found")
             return BadRequest("Only lost and found reports can be matched.");
 
+        bool adminView = User.IsInRole("Admin");
         string counterpart = report.ItemType == "Lost" ? "Found" : "Lost";
         DateTime firstDate = report.IncidentDate.Date.AddDays(-60);
         DateTime lastDate = report.IncidentDate.Date.AddDays(60);
         var candidates = await _context.Items.AsNoTracking()
             .Where(i => i.Id != id && i.ItemType == counterpart &&
-                        i.Category == report.Category && i.Status == "Verified" &&
+                        i.Category == report.Category &&
+                        (i.Status == "Verified" || (adminView && i.Status == "Pending")) &&
                         i.IncidentDate >= firstDate && i.IncidentDate <= lastDate)
             .OrderByDescending(i => i.IncidentDate)
             .Take(300)
