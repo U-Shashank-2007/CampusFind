@@ -1,96 +1,166 @@
-﻿@model IEnumerable<CampusFind.Models.Item>
-
+@model IEnumerable<CampusFind.Models.Item>
 @{
     ViewData["Title"] = "Manage Reports";
+    string search = ViewBag.Search as string ?? "";
+    string status = ViewBag.Status as string ?? "";
+    bool history = ViewBag.ShowHistory == true;
+    int page = ViewBag.CurrentPage;
+    int pages = ViewBag.TotalPages;
+    int results = ViewBag.TotalResults;
 }
-
-<div class="container py-5">
-
-    <h1 class="fw-bold">Manage Reports</h1>
-    <p class="text-muted">Review and manage all reported items.</p>
-
-    <div class="d-flex gap-2 flex-wrap mb-4">
-        <a asp-action="Index" class="btn btn-outline-primary">Back to Dashboard</a>
-        <a asp-action="Matches" class="btn btn-primary">🔎 Review Potential Matches</a>
+<div class="container py-5" style="max-width:1240px">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <span class="badge text-bg-primary mb-2">ADMINISTRATOR</span>
+            <h1 class="fw-bold mb-1">📋 Manage Reports</h1>
+            <p class="text-muted mb-0">Review reports, verify found items and manage active recovery cases.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="Index" class="btn btn-outline-primary">← Dashboard</a>
+            <a asp-action="Matches" class="btn btn-primary">🔎 Potential Matches</a>
+        </div>
     </div>
 
-    <div class="card border-0 shadow-sm rounded-4 p-3">
-        <div class="table-responsive">
+    <div class="row g-3 mb-4">
+        <div class="col-md-8">
+            <form asp-action="Reports" method="get" class="card border-0 shadow-sm p-3 rounded-4">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-6">
+                        <label for="reportSearch" class="form-label fw-semibold">Search reports</label>
+                        <input id="reportSearch" name="search" value="@search" maxlength="100"
+                               class="form-control" placeholder="Item name, category, location" type="search" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="reportStatus" class="form-label fw-semibold">Status</label>
+                        <select id="reportStatus" name="status" class="form-select">
+                            <option value="" selected="@(status == "")">All statuses</option>
+                            @foreach (var candidate in new[] { "Pending", "Verified", "Claimed", "Rejected", "Resolved" })
+                            {
+                                <option value="@candidate" selected="@(status == candidate)">@candidate</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                    </div>
+                </div>
+                <input type="hidden" name="showHistory" value="@history.ToString().ToLowerInvariant()" />
+            </form>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="text-muted small">Archived, recovered reports</div>
+                <div class="fs-3 fw-bold text-success">@ViewBag.ArchivedCount</div>
+                @if (!history)
+                {
+                    <a asp-action="Reports" asp-route-showHistory="true" class="small">
+                        View archive and active reports
+                    </a>
+                }
+                else
+                {
+                    <a asp-action="Reports" class="small">Back to active reports</a>
+                }
+            </div>
+        </div>
+    </div>
+    <p class="text-muted small">Showing @Model.Count() of @results matching reports.</p>
 
-            <table class="table table-hover align-middle">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Item</th>
-                        <th>Owner</th>
-                        <th>Type</th>
-                        <th>Location</th>
-                        <th>Status Management</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var item in Model)
-                    {
+    @if (!Model.Any())
+    {
+        <div class="bg-light rounded-4 text-center p-5">
+            <h3>No matching reports</h3>
+            <p class="text-muted">Try a different search or view archived reports.</p>
+            <a asp-action="Reports" class="btn btn-primary">Clear filters</a>
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
                         <tr>
-                            <td>@item.ItemName</td>
-                            <td>@(item.Owner?.FullName ?? "Legacy Report")</td>
-                            <td>@item.ItemType</td>
-                            <td>@item.Location</td>
-
-                            <td>
-                                <form asp-action="UpdateStatus"
-                                      method="post" class="d-flex gap-2">
-
-                                    <input type="hidden" name="id" value="@item.Id" />
-
+                            <th>Item</th><th>Reported by</th><th>Type</th>
+                            <th>Location</th><th>Status</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@item.ItemName</strong>
+                                    <div class="text-muted small">#@item.Id · @item.Category</div>
+                                </td>
+                                <td>@(item.Owner?.FullName ?? "Legacy Report")</td>
+                                <td><span class="badge @(item.ItemType == "Found" ? "bg-success" : "bg-danger")">@item.ItemType</span></td>
+                                <td>@item.Location</td>
+                                <td>
                                     @if (item.Status == "Claimed")
                                     {
-                                        <input type="hidden" name="status" value="Resolved" />
-                                        <span class="badge bg-primary align-self-center">Claimed</span>
-                                        <button type="submit" class="btn btn-sm btn-success">Mark Recovered</button>
+                                        <span class="badge bg-primary">Awaiting collection</span>
+                                        <div class="text-muted small">Student must confirm receipt.</div>
+                                    }
+                                    else if (item.Status == "Resolved")
+                                    {
+                                        <span class="badge bg-success">Archived · Resolved</span>
                                     }
                                     else
                                     {
-                                        <select name="status" class="form-select form-select-sm">
-                                            @foreach (var status in new[] { "Pending", "Verified", "Resolved", "Rejected" })
-                                            {
-                                                <option value="@status" selected="@(item.Status == status)">@status</option>
-                                            }
-                                        </select>
-                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                        <form asp-action="UpdateStatus" method="post" class="d-flex gap-2">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <select name="status" class="form-select form-select-sm" aria-label="Report status for @item.ItemName">
+                                                @foreach (var candidate in new[] { "Pending", "Verified", "Resolved", "Rejected" })
+                                                {
+                                                    <option value="@candidate" selected="@(item.Status == candidate)">@candidate</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                        </form>
                                     }
-                                </form>
-                            </td>
-
-                            <td>
-                                <div class="d-flex gap-2">
-
-                                    <a asp-controller="Matches" asp-action="Index"
-                                       asp-route-id="@item.Id"
-                                       class="btn btn-sm btn-outline-success">Find Matches</a>
-
-                                    <a asp-controller="Items" asp-action="Details"
-                                       asp-route-id="@item.Id"
-                                       class="btn btn-sm btn-outline-primary">View</a>
-
-                                    <a asp-controller="Items" asp-action="Edit"
-                                       asp-route-id="@item.Id"
-                                       class="btn btn-sm btn-outline-secondary">Edit</a>
-
-                                    <a asp-controller="Items" asp-action="Delete"
-                                       asp-route-id="@item.Id"
-                                       class="btn btn-sm btn-outline-danger">Delete</a>
-
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-
-            </table>
-
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <a asp-controller="Matches" asp-action="Index" asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-outline-success">Match</a>
+                                        <a asp-controller="Items" asp-action="Details" asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-outline-primary">View</a>
+                                        @if (item.Status != "Claimed" && item.Status != "Resolved")
+                                        {
+                                            <a asp-controller="Items" asp-action="Edit" asp-route-id="@item.Id"
+                                               class="btn btn-sm btn-outline-secondary">Edit</a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
+    }
+    @if (pages > 1)
+    {
+        <nav aria-label="Report pagination" class="mt-4">
+            <ul class="pagination justify-content-center flex-wrap">
+                <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Reports" asp-route-page="@(page - 1)"
+                       asp-route-search="@search" asp-route-status="@status" asp-route-showHistory="@history">Previous</a>
+                </li>
+                @for (int i = Math.Max(1, page - 2); i <= Math.Min(pages, page + 2); i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")">
+                        <a class="page-link" asp-action="Reports" asp-route-page="@i"
+                           asp-route-search="@search" asp-route-status="@status" asp-route-showHistory="@history">@i</a>
+                    </li>
+                }
+                <li class="page-item @(page == pages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Reports" asp-route-page="@(page + 1)"
+                       asp-route-search="@search" asp-route-status="@status" asp-route-showHistory="@history">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
 </div>
