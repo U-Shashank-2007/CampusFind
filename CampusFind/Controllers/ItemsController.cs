@@ -267,6 +267,9 @@ namespace CampusFind.Controllers
                 return Forbid();
             }
 
+            if (item.Status == "Claimed" || item.Status == "Resolved")
+                return BadRequest("Recovered or claimed reports cannot be edited.");
+
             return View(item);
         }
 
@@ -301,6 +304,9 @@ namespace CampusFind.Controllers
             {
                 return Forbid();
             }
+
+            if (existingItem.Status == "Claimed" || existingItem.Status == "Resolved")
+                return BadRequest("Recovered or claimed reports cannot be edited.");
 
             item.ImagePath = existingItem.ImagePath;
             item.Status = existingItem.Status;
@@ -389,12 +395,9 @@ namespace CampusFind.Controllers
                 return NotFound();
             }
 
-            // Verify ownership
-
-            if (!CanManage(item))
-            {
-                return Forbid();
-            }
+            if (!CanManage(item)) return Forbid();
+            if (item.Status == "Claimed" || item.Status == "Resolved")
+                return BadRequest("Recovered items are archived and cannot be deleted.");
 
             return View(item);
         }
@@ -421,6 +424,9 @@ namespace CampusFind.Controllers
             {
                 return Forbid();
             }
+
+            if (item.Status == "Claimed" || item.Status == "Resolved")
+                return BadRequest("Recovered items cannot be deleted.");
 
             if (await _context.ItemClaims.AnyAsync(c => c.ItemId == id))
             {
