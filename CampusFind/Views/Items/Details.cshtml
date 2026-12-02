@@ -4,7 +4,8 @@
     ViewData["Title"] = "Item Details";
     var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
-    var canManage = User.IsInRole("Admin") || (isAuthenticated && Model.OwnerId == currentUserId);
+    var canManage = (Model.Status != "Claimed" && Model.Status != "Resolved") &&
+        (User.IsInRole("Admin") || (isAuthenticated && Model.OwnerId == currentUserId));
     var myClaimStatus = ViewBag.MyClaimStatus as string;
     var canClaim = isAuthenticated && Model.ItemType == "Found" && Model.Status == "Verified" && Model.OwnerId != currentUserId && myClaimStatus == null;
 }
