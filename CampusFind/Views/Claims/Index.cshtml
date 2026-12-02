@@ -4,6 +4,7 @@
     var claims = Model.ToList();
     bool showHistory = ViewBag.ShowHistory == true;
     int collectedCount = ViewBag.CollectedCount;
+    var lostReports = ViewBag.ActiveLostReports as List<CampusFind.Models.Item> ?? new List<CampusFind.Models.Item>();
 }
 
 <div class="container py-5" style="max-width:1140px">
@@ -114,6 +115,23 @@
                                 <form asp-controller="Claims" asp-action="ConfirmCollection" method="post" class="border rounded-3 p-3 mb-3">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@claim.Id" />
+                                    @{
+                                        var matches = lostReports.Where(i => claim.Item != null &&
+                                            CampusFind.Services.ItemMatcher.Compare(i, claim.Item) != null).ToList();
+                                    }
+                                    @if (matches.Count > 0)
+                                    {
+                                        <label class="form-label small fw-semibold" for="lost-@claim.Id">
+                                            Also close your matching Lost report (optional)
+                                        </label>
+                                        <select id="lost-@claim.Id" name="lostReportId" class="form-select mb-3">
+                                            <option value="">Only archive this Found report</option>
+                                            @foreach (var lost in matches)
+                                            {
+                                                <option value="@lost.Id">@lost.ItemName · Lost #@lost.Id · @lost.Location</option>
+                                            }
+                                        </select>
+                                    }
                                     <div class="form-check mb-3">
                                         <input type="checkbox" name="received" value="true" class="form-check-input"
                                                id="received-@claim.Id" required />
