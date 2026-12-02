@@ -69,6 +69,21 @@
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
+                <span class="badge text-bg-primary mb-2">LOST &amp; FOUND RECONCILIATION</span>
+                <h3 class="h5 fw-bold mb-1">🔎 Potential matches and authorized returns</h3>
+                <p class="text-muted mb-0">
+                    Compare unverified and verified reports, review matching evidence and authorize recovery.
+                </p>
+            </div>
+            <a asp-controller="Admin" asp-action="Matches" class="btn btn-primary">
+                Review Potential Matches
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
                 <span class="badge text-bg-warning mb-2">REQUIRES ATTENTION</span>
                 <h3 class="h5 fw-bold mb-1">Ownership claims awaiting review</h3>
                 <p class="text-muted mb-0">Review student evidence before marking items as claimed.</p>
