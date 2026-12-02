@@ -48,14 +48,48 @@ namespace CampusFind.Controllers
             return View(model);
         }
 
+        // Paginated report administration avoids loading every report into one view.
         [HttpGet]
-        public async Task<IActionResult> Reports()
+        public async Task<IActionResult> Reports(
+            string? search, string? status, bool showHistory = false, int page = 1)
         {
-            return View(await _context.Items
-                .AsNoTracking()
+            const int pageSize = 15;
+            page = Math.Max(1, page);
+            search = search?.Trim();
+            if (search?.Length > 100) search = search[..100];
+
+            var allowed = new[] { "Pending", "Verified", "Claimed", "Resolved", "Rejected" };
+            if (!string.IsNullOrWhiteSpace(status) && !allowed.Contains(status))
+                status = null;
+
+            var query = _context.Items.AsNoTracking().AsQueryable();
+            if (!showHistory && status != "Resolved")
+                query = query.Where(i => i.Status != "Resolved");
+            if (status != null)
+                query = query.Where(i => i.Status == status);
+            if (!string.IsNullOrWhiteSpace(search))
+                query = query.Where(i => i.ItemName.Contains(search) ||
+                    i.Location.Contains(search) || i.Category.Contains(search));
+
+            var total = await query.CountAsync();
+            var pages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+            page = Math.Min(page, pages);
+            var items = await query
                 .Include(i => i.Owner)
                 .OrderByDescending(i => i.CreatedAt)
-                .ToListAsync());
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            ViewBag.Search = search ?? "";
+            ViewBag.Status = status ?? "";
+            ViewBag.ShowHistory = showHistory;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = pages;
+            ViewBag.TotalResults = total;
+            ViewBag.ArchivedCount = await _context.Items
+                .CountAsync(i => i.Status == "Resolved");
+            return View(items);
         }
 
         [HttpGet]
@@ -257,8 +291,10 @@ namespace CampusFind.Controllers
                 c.ItemId == id && c.Status == "Approved");
             if (hasApprovedClaim && status != "Resolved")
                 return BadRequest("An approved claim cannot be reopened or rejected.");
-            if (item.Status == "Claimed" && status != "Resolved")
-                return BadRequest("A claimed item can only be marked as recovered.");
+            if (item.Status == "Claimed")
+                return BadRequest("Await the student's Confirm Collection action before archiving this found report.");
+            if (item.Status == "Resolved")
+                return BadRequest("Archived reports cannot be modified.");
             if (status != "Verified" && await _context.ItemClaims.AnyAsync(c =>
                 c.ItemId == id && c.Status == "Pending"))
                 return BadRequest("Review pending claims before changing this status.");
