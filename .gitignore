@@ -361,3 +361,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# User-generated content must not be added to source control
+CampusFind/wwwroot/uploads/items/
+
+# Local secrets, dumps, and environment overrides
+.env
+.env.*
+!/.env.example
+*.bak
+*.sql.bak
