@@ -40,6 +40,7 @@ namespace CampusFind.Controllers
                 RecentItems = await _context.Items
                     .AsNoTracking()
                     .Include(i => i.Owner)
+                    .Where(i => i.Status != "Resolved")
                     .OrderByDescending(i => i.CreatedAt)
                     .Take(10)
                     .ToListAsync()
