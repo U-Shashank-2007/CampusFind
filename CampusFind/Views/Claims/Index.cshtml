@@ -1,108 +1,145 @@
-﻿@model IEnumerable<CampusFind.Models.ItemClaim>
-
+@model IEnumerable<CampusFind.Models.ItemClaim>
 @{
     ViewData["Title"] = "My Claims";
     var claims = Model.ToList();
 }
 
-<div class="container py-5">
-
-    <h1 class="fw-bold">📦 My Claims</h1>
-    <p class="text-muted">Track your item recovery requests.</p>
+<div class="container py-5" style="max-width:1140px">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge bg-light text-primary border mb-2">MY RECOVERY REQUESTS</span>
+            <h1 class="fw-bold mb-1">📦 My Claims</h1>
+            <p class="text-muted mb-0">Track ownership verification and recovery decisions.</p>
+        </div>
+        <a asp-controller="Items" asp-action="Index" class="btn btn-primary">Browse Reported Items</a>
+    </div>
 
     <div class="row g-3 mb-4">
-
         @foreach (var stat in new[]
         {
-            new { Name = "Total Claims", Count = claims.Count, Color = "primary" },
-            new { Name = "Pending", Count = claims.Count(c => c.Status == "Pending"), Color = "warning" },
-            new { Name = "Approved", Count = claims.Count(c => c.Status == "Approved"), Color = "success" },
-            new { Name = "Rejected", Count = claims.Count(c => c.Status == "Rejected"), Color = "danger" }
+            new { Label = "Total Claims", Count = claims.Count, Color = "primary" },
+            new { Label = "Pending", Count = claims.Count(c => c.Status == "Pending"), Color = "warning" },
+            new { Label = "Approved", Count = claims.Count(c => c.Status == "Approved"), Color = "success" },
+            new { Label = "Rejected", Count = claims.Count(c => c.Status == "Rejected"), Color = "danger" }
         })
         {
             <div class="col-6 col-lg-3">
-                <div class="card border-0 shadow-sm rounded-4 p-4">
-                    <span class="text-muted">@stat.Name</span>
-                    <h2 class="fw-bold text-@stat.Color">@stat.Count</h2>
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-lg-4 h-100">
+                    <span class="text-muted">@stat.Label</span>
+                    <div class="fs-2 fw-bold text-@stat.Color">@stat.Count</div>
                 </div>
             </div>
         }
-
     </div>
 
     @if (!claims.Any())
     {
-        <div class="bg-light rounded-4 text-center p-5">
-            <h1>📦</h1>
-            <h3>No claims submitted</h3>
-            <p class="text-muted">Browse found items to submit a claim.</p>
-
-            <a asp-controller="Items" asp-action="Index"
-               class="btn btn-primary">Browse Items</a>
+        <div class="text-center bg-light rounded-4 p-5">
+            <div class="display-5">📦</div>
+            <h3 class="fw-bold mt-3">No claims yet</h3>
+            <p class="text-muted">Browse verified Found reports to submit evidence of ownership.</p>
+            <a asp-controller="Items" asp-action="Index" class="btn btn-primary">Explore Items</a>
         </div>
     }
     else
     {
-        <div class="row g-4">
+        <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter your claims by status">
+            <button type="button" class="btn btn-primary claim-filter" data-filter="All" aria-pressed="true">All</button>
+            <button type="button" class="btn btn-outline-secondary claim-filter" data-filter="Pending" aria-pressed="false">Pending</button>
+            <button type="button" class="btn btn-outline-secondary claim-filter" data-filter="Approved" aria-pressed="false">Approved</button>
+            <button type="button" class="btn btn-outline-secondary claim-filter" data-filter="Rejected" aria-pressed="false">Rejected</button>
+        </div>
 
+        <div id="noClaimMatches" class="alert alert-info" hidden>No claims match this status.</div>
+        <div class="row g-4">
             @foreach (var claim in claims)
             {
-                var color = claim.Status == "Approved" ? "success"
+                string color = claim.Status == "Approved" ? "success"
                     : claim.Status == "Rejected" ? "danger" : "warning";
 
-                <div class="col-md-6 col-lg-4">
-
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-
-                        @if (!string.IsNullOrEmpty(claim.Item?.ImagePath))
+                <div class="col-md-6 col-xl-4 claim-card" data-status="@claim.Status">
+                    <article class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                        @if (!string.IsNullOrWhiteSpace(claim.Item?.ImagePath))
                         {
-                            <img src="@claim.Item.ImagePath"
-                                 alt="@claim.Item.ItemName"
-                                 class="rounded-top-4 w-100"
-                                 style="height:200px;object-fit:cover;" />
+                            <img src="@claim.Item.ImagePath" alt="@claim.Item.ItemName"
+                                 class="card-img-top" loading="lazy"
+                                 style="height:190px;object-fit:cover" />
                         }
+                        <div class="card-body d-flex flex-column p-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <span class="badge bg-@color px-3 py-2">@claim.Status</span>
+                                <span class="text-muted small">Claim #@claim.Id</span>
+                            </div>
+                            <h3 class="h5 fw-bold">@claim.Item?.ItemName</h3>
+                            <p class="text-muted small">Submitted on @claim.CreatedAt.ToString("dd MMM yyyy")</p>
+                            <p class="mb-1 fw-semibold">Your ownership evidence</p>
+                            <p class="text-muted small" style="white-space:pre-wrap;overflow-wrap:anywhere">@claim.Evidence</p>
 
-                        <div class="card-body p-4">
-
-                            <span class="badge bg-@color mb-3">
-                                @claim.Status
-                            </span>
-
-                            <h4 class="fw-bold">@claim.Item?.ItemName</h4>
-
-                            <p class="text-muted">
-                                Submitted: @claim.CreatedAt.ToString("dd MMM yyyy")
-                            </p>
-
-                            <strong>Your Evidence</strong>
-                            <p style="overflow-wrap:anywhere;">@claim.Evidence</p>
-
-                            @if (!string.IsNullOrEmpty(claim.AdminRemarks))
+                            @if (claim.Status == "Pending")
                             {
-                                <div class="alert alert-light border">
-                                    <strong>Administrator Remarks</strong>
-                                    <p class="mb-0">@claim.AdminRemarks</p>
+                                <div class="alert alert-warning small">
+                                    Your claim is awaiting administrator review. No action is needed right now.
+                                </div>
+                            }
+                            else if (claim.Status == "Approved")
+                            {
+                                <div class="alert alert-success small">
+                                    Your claim is approved. Contact campus administration to arrange item collection.
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-light border small">
+                                    This claim was not approved. See the administrator's remarks below.
                                 </div>
                             }
 
-                            @if (claim.Status == "Approved")
+                            @if (!string.IsNullOrWhiteSpace(claim.AdminRemarks))
                             {
-                                <div class="alert alert-success">
-                                    Contact campus administration to arrange collection.
+                                <div class="bg-light rounded-3 p-3 mb-3">
+                                    <strong class="small">Administrator remarks</strong>
+                                    <p class="small mb-0 mt-1" style="white-space:pre-wrap;overflow-wrap:anywhere">@claim.AdminRemarks</p>
                                 </div>
                             }
 
-                            <a asp-controller="Items" asp-action="Details"
-                               asp-route-id="@claim.ItemId"
-                               class="btn btn-outline-primary w-100">
-                                View Item
-                            </a>
+                            @if (claim.ReviewedAt.HasValue)
+                            {
+                                <p class="text-muted small mb-3">Reviewed @claim.ReviewedAt.Value.ToString("dd MMM yyyy")</p>
+                            }
 
+                            <a asp-controller="Items" asp-action="Details" asp-route-id="@claim.ItemId"
+                               class="btn btn-outline-primary mt-auto w-100">View Item Details</a>
                         </div>
-                    </div>
+                    </article>
                 </div>
             }
-
         </div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        const buttons = document.querySelectorAll(".claim-filter");
+        const cards = document.querySelectorAll(".claim-card");
+        const empty = document.getElementById("noClaimMatches");
+
+        buttons.forEach(button => {
+            button.addEventListener("click", () => {
+                const status = button.dataset.filter;
+                let shown = 0;
+                cards.forEach(card => {
+                    const matches = status === "All" || card.dataset.status === status;
+                    card.hidden = !matches;
+                    if (matches) shown++;
+                });
+                buttons.forEach(item => {
+                    const active = item === button;
+                    item.classList.toggle("btn-primary", active);
+                    item.classList.toggle("btn-outline-secondary", !active);
+                    item.setAttribute("aria-pressed", String(active));
+                });
+                if (empty) empty.hidden = shown > 0;
+            });
+        });
+    </script>
+}
