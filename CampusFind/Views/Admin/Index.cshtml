@@ -66,8 +66,19 @@
 
     </div>
 
-    <div class="mb-4">
-        <a asp-controller="Claims" asp-action="Manage" class="btn btn-primary px-4">🛡️ Review Ownership Claims</a>
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge text-bg-warning mb-2">REQUIRES ATTENTION</span>
+                <h3 class="h5 fw-bold mb-1">Ownership claims awaiting review</h3>
+                <p class="text-muted mb-0">Review student evidence before marking items as claimed.</p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="fs-2 fw-bold text-warning">@ViewBag.PendingClaims</span>
+                <a asp-controller="Claims" asp-action="Manage" asp-route-status="Pending"
+                   class="btn btn-primary">Review Pending Claims</a>
+            </div>
+        </div>
     </div>
 
     <div class="card border-0 shadow-sm rounded-4 p-4">
