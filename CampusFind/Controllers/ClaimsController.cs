@@ -1,5 +1,6 @@
 using CampusFind.Data;
 using CampusFind.Models;
+using CampusFind.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,11 @@ namespace CampusFind.Controllers
             ViewBag.CollectedCount = await _context.ItemClaims.CountAsync(c =>
                 c.ClaimantId == UserId && c.Status == "Collected");
             ViewBag.ShowHistory = showHistory;
+            ViewBag.ActiveLostReports = await _context.Items.AsNoTracking()
+                .Where(i => i.OwnerId == UserId && i.ItemType == "Lost" &&
+                    (i.Status == "Verified" || i.Status == "Pending"))
+                .OrderByDescending(i => i.IncidentDate)
+                .ToListAsync();
             if (!showHistory)
                 query = query.Where(c => c.Status != "Collected");
             var claims = await query.OrderByDescending(c => c.CreatedAt).ToListAsync();
@@ -43,7 +49,7 @@ namespace CampusFind.Controllers
         // Student confirms physical collection only after administrator approval.
         // Keep the record for audit, but remove it from active student/admin lists.
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> ConfirmCollection(int id, bool received)
+        public async Task<IActionResult> ConfirmCollection(int id, bool received, int? lostReportId)
         {
             if (UserId == null) return Challenge();
             if (!received)
@@ -68,6 +74,31 @@ namespace CampusFind.Controllers
                     TempData["ClaimError"] =
                         "Only approved, uncollected items can be confirmed as collected.";
                     return RedirectToAction(nameof(Index));
+                }
+
+                // Optional explicit selection closes the claimant's matching Lost
+                // report alongside the approved Found report. No guesswork based
+                // on item category alone.
+                if (lostReportId.HasValue)
+                {
+                    var lost = await _context.Items
+                        .FirstOrDefaultAsync(i => i.Id == lostReportId.Value &&
+                            i.OwnerId == UserId && i.ItemType == "Lost" &&
+                            (i.Status == "Verified" || i.Status == "Pending"));
+
+                    if (lost == null || !string.Equals(lost.Category,
+                        claim.Item.Category, StringComparison.OrdinalIgnoreCase) ||
+                        ItemMatcher.Compare(lost, claim.Item) == null)
+                    {
+                        TempData["ClaimError"] =
+                            "The selected Lost report does not match this approved found item.";
+                        return RedirectToAction(nameof(Index));
+                    }
+
+                    lost.Status = "Resolved";
+                    _logger.LogInformation(
+                        "Linked Lost #{LostId} and Found #{FoundId} recovered by {UserId}",
+                        lost.Id, claim.Item.Id, UserId);
                 }
 
                 claim.Status = "Collected";
