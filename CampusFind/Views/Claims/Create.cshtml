@@ -54,8 +54,20 @@
                 </div>
 
                 <div class="alert alert-info mt-4">
-                    <strong>Privacy reminder:</strong> Never submit passwords, OTPs, banking details or government ID numbers.
-                    An administrator reviews the evidence before approving an ownership claim.
+                    <strong>What happens next?</strong>
+                    Your ownership request appears in the Admin Claims queue.
+                    @if (item?.Status == "Pending")
+                    {
+                        <span>The administrator will first verify this Found report, then review your ownership evidence.</span>
+                    }
+                    else
+                    {
+                        <span>The administrator will review your ownership evidence.</span>
+                    }
+                    If approved, you can arrange collection and confirm receipt in <strong>My Claims</strong>.
+                    <hr />
+                    <strong>Privacy:</strong> Describe distinguishing features, but never share passwords, OTPs,
+                    banking details or sensitive ID numbers.
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
