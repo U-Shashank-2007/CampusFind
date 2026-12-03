@@ -734,6 +734,23 @@
                                     </a>
 
                                     <div class="card-actions">
+                                        @if (item.ItemType == "Found" &&
+                                            (item.Status == "Pending" || item.Status == "Verified") &&
+                                            item.OwnerId != currentUserId)
+                                        {
+                                            @if (currentUserId != null)
+                                            {
+                                                <a asp-controller="Claims" asp-action="Create"
+                                                   asp-route-itemId="@item.Id"
+                                                   class="btn btn-sm btn-success">🛡️ Claim This Item</a>
+                                            }
+                                            else
+                                            {
+                                                <a asp-controller="Account" asp-action="Login"
+                                                   asp-route-returnUrl="@Url.Action("Create", "Claims", new { itemId = item.Id })"
+                                                   class="btn btn-sm btn-success">Sign In to Claim</a>
+                                            }
+                                        }
 
                                         @if ((item.Status != "Claimed" && item.Status != "Resolved") &&
                                             (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId)))
@@ -887,6 +904,24 @@
                                                 View
 
                                             </a>
+
+                                            @if (item.ItemType == "Found" &&
+                                                (item.Status == "Pending" || item.Status == "Verified") &&
+                                                item.OwnerId != currentUserId)
+                                            {
+                                                @if (currentUserId != null)
+                                                {
+                                                    <a asp-controller="Claims" asp-action="Create"
+                                                       asp-route-itemId="@item.Id"
+                                                       class="btn btn-sm btn-success">Claim This Item</a>
+                                                }
+                                                else
+                                                {
+                                                    <a asp-controller="Account" asp-action="Login"
+                                                       asp-route-returnUrl="@Url.Action("Create", "Claims", new { itemId = item.Id })"
+                                                       class="btn btn-sm btn-success">Sign In to Claim</a>
+                                                }
+                                            }
 
                                             @if ((item.Status != "Claimed" && item.Status != "Resolved") &&
                                             (User.IsInRole("Admin") || (currentUserId != null && item.OwnerId == currentUserId)))
