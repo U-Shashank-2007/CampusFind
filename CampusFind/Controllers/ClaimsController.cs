@@ -196,7 +196,9 @@ namespace CampusFind.Controllers
                 return View(claim);
             }
 
-            TempData["SuccessMessage"] = "Claim submitted! You can track its status under My Claims.";
+            TempData["SuccessMessage"] = item.Status == "Pending"
+                ? "Claim submitted! An administrator will first verify the found report, then review your ownership evidence."
+                : "Claim submitted! An administrator will review your ownership evidence.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -345,7 +347,7 @@ namespace CampusFind.Controllers
         private bool CanClaim(Item item) =>
             UserId != null &&
             item.ItemType == "Found" &&
-            item.Status == "Verified" &&
+            (item.Status == "Pending" || item.Status == "Verified") &&
             item.OwnerId != UserId;
 
         private Task<bool> ClaimExists(int itemId) =>
