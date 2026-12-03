@@ -7,7 +7,7 @@
     var canManage = (Model.Status != "Claimed" && Model.Status != "Resolved") &&
         (User.IsInRole("Admin") || (isAuthenticated && Model.OwnerId == currentUserId));
     var myClaimStatus = ViewBag.MyClaimStatus as string;
-    var canClaim = isAuthenticated && Model.ItemType == "Found" && Model.Status == "Verified" && Model.OwnerId != currentUserId && myClaimStatus == null;
+    var canClaim = isAuthenticated && Model.ItemType == "Found" && (Model.Status == "Pending" || Model.Status == "Verified") && Model.OwnerId != currentUserId && myClaimStatus == null;
 }
 
 <style>
@@ -324,9 +324,9 @@
                         <div class="d-flex flex-wrap gap-2">
                             @if (canClaim)
                             {
-                                <a asp-controller="Claims" asp-action="Create" asp-route-itemId="@Model.Id" class="btn btn-primary">Submit Ownership Claim</a>
+                                <a asp-controller="Claims" asp-action="Create" asp-route-itemId="@Model.Id" class="btn btn-primary">🛡️ Claim This Item</a>
                             }
-                            else if (!isAuthenticated && Model.ItemType == "Found" && Model.Status == "Verified")
+                            else if (!isAuthenticated && Model.ItemType == "Found" && (Model.Status == "Pending" || Model.Status == "Verified"))
                             {
                                 <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Create", "Claims", new { itemId = Model.Id })" class="btn btn-primary">Sign In to Claim</a>
                             }
