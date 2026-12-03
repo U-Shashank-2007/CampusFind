@@ -146,10 +146,27 @@
 
                 @if (claim.Status == "Pending")
                 {
-                    @if (claim.Item?.Status != "Verified")
+                    @if (claim.Item?.Status == "Pending")
                     {
-                        <div class="alert alert-warning mt-3 mb-0" role="alert">
-                            This item is not Verified. Approval will be blocked until its status is restored.
+                        <div class="alert alert-warning mt-3" role="alert">
+                            <strong>Report verification required.</strong>
+                            Review the found report and the student's ownership evidence before deciding.
+                        </div>
+                        <form asp-controller="Admin" asp-action="UpdateStatus" method="post" class="mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@claim.ItemId" />
+                            <input type="hidden" name="status" value="Verified" />
+                            <input type="hidden" name="returnUrl" value="@Url.Action("Manage", "Claims")" />
+                            <button type="submit" class="btn btn-outline-success"
+                                    onclick="return confirm('Confirm you have verified the found item report? This does not approve ownership automatically.')">
+                                ✓ Verify Found Report
+                            </button>
+                        </form>
+                    }
+                    else if (claim.Item?.Status != "Verified")
+                    {
+                        <div class="alert alert-warning mt-3" role="alert">
+                            This report is not available for approval. You can reject the claim with a reason.
                         </div>
                     }
                     <form asp-controller="Claims" asp-action="Review" method="post" class="mt-3">
